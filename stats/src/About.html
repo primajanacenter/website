@@ -9,14 +9,17 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
   var cfg = (typeof window !== 'undefined' && window.PRIMAJANA_CONFIG) || {};
   var about = {
     name: 'Primajana Stats',
-    version: '4.0.0',
+    version: '4.1.0',
     released: '2026-12-01',
     year: 2026,
-    author: { family: 'Harjana', given: 'N. P. A.', initials: 'NPA', full: 'N. P. A. Harjana' },
+    author: { family: 'Harjana', given: 'N. P. A.', initials: 'NPA', full: 'N. P. A. Harjana', fullName: 'Ngakan Putu Anom Harjana',
+      role: { id: 'Dosen dan peneliti, Universitas Udayana', en: 'Lecturer and researcher, Udayana University' } },
+    operator: { name: 'PT Primajana Bagia Mesari', role: { id: 'Penyediaan hosting dan pengelolaan aplikasi', en: 'Hosting and application management' } },
+    zenodo: 'https://zenodo.org/records/24717471',
     affiliation: { id: 'Universitas Udayana', en: 'Udayana University' },
     city: 'Denpasar',
     url: cfg.publicUrl || 'https://primajana.com/stats/',
-    doi: cfg.doi || '',
+    doi: cfg.doi || '10.5281/zenodo.24717471',
     statsUrl: cfg.statsUrl || '',
     license: 'Primajana Stats Freeware License 1.0'
   };

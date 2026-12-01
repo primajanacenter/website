@@ -70,6 +70,7 @@
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     sliders: '<svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
     word: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#2b579a"/><path d="M7 8l1.6 8L12 9l3.4 7L17 8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+    rlogo: '<svg viewBox="0 0 24 24"><ellipse cx="11" cy="10.5" rx="9" ry="6.5" fill="#9aa3ad"/><ellipse cx="11.5" cy="10.5" rx="6" ry="4" fill="#fff"/><path d="M9 7.5h5.2c1.6 0 2.6.9 2.6 2.2 0 1-.6 1.7-1.6 2l2.3 4.8h-2.7l-2-4.4h-1.3v4.4H9z" fill="#2266b8"/><path d="M11.5 9.3v1.9h2.3c.6 0 1-.4 1-.95s-.4-.95-1-.95z" fill="#fff"/></svg>',
     pdf: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#c62828"/><text x="12" y="15.5" font-size="7" font-family="Arial" font-weight="700" text-anchor="middle" fill="#fff">PDF</text></svg>',
     help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     minus: '<svg viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -151,9 +152,10 @@
     return h('button', { type: 'button', class: 'menu-item', role: 'menuitem', disabled: it.disabled, 'data-tip': it.tip || null, onclick: function () { closeMenu(); it.onclick(); } },
       h('span', { text: it.label }), it.hint ? h('small', { text: it.hint }) : null);
   }
+  function smallScreen() { return window.innerWidth <= 600 || window.innerHeight <= 480; }
   function showMenu(anchor, menu) {
     closeMenu();
-    if (window.innerWidth <= 600) {
+    if (smallScreen()) {
       menu.classList.add('sheet');
       menuBackdrop = h('div', { class: 'menu-backdrop' });
       document.body.appendChild(menuBackdrop);
@@ -170,25 +172,30 @@
   }
   // SPSS-style cascading analysis menu: categories on the left, the tests of the highlighted category on the right.
   // On small screens it becomes a two-step list (category, then test) with a back button.
-  function analysisMenu(anchor, startCat) {
+  // mode 'analysis': every category except maps; mode 'map': map categories only (shown as one list).
+  function analysisMenu(anchor, mode) {
     if (openMenu && menuAnchor === anchor) { closeMenu(); return; }
-    var small = window.innerWidth <= 600, cur = startCat || null;
+    mode = mode || 'analysis';
+    var catList = P.categories.filter(function (c) { return mode === 'map' ? c.id === 'map' : c.id !== 'map'; });
+    var single = catList.length === 1;
+    var small = smallScreen(), cur = null;
     var cats = h('div', { class: 'cas-cats', role: 'menu' }), items = h('div', { class: 'cas-items', role: 'menu' });
-    var menu = h('div', { class: 'menu cascade' + (small ? ' step' : '') }, cats, items);
+    var menu = h('div', { class: 'menu cascade' + (small ? ' step' : '') + (single ? ' single' : ''), 'data-mode': mode }, h('div', { class: 'menu-grab' }), cats, items);
     function showCat(id, focus) {
       cur = id;
       cats.querySelectorAll('.cas-cat').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-cat') === id); });
       var c = P.categories.filter(function (x) { return x.id === id; })[0];
       clear(items);
-      if (small) items.appendChild(h('button', { type: 'button', class: 'menu-item cas-back', onclick: function () { menu.classList.remove('show-items'); } }, h('span', { text: t('menu.back') })));
+      if (small && !single) items.appendChild(h('button', { type: 'button', class: 'menu-item cas-back', onclick: function () { menu.classList.remove('show-items'); cats.scrollTop = 0; } }, h('span', { text: t('menu.back') })));
       items.appendChild(h('div', { class: 'menu-head', text: t(c.label) }));
       P.analyses.filter(function (a) { return a.cat === id; }).forEach(function (a) {
         items.appendChild(menuItemEl({ label: t(a.title), tip: P.guide.pick(P.guide.tests[a.id].d), onclick: function () { addAnalysis(a.id); } }));
       });
+      items.scrollTop = 0;
       if (small) menu.classList.add('show-items');
       if (focus) { var f = items.querySelector('.menu-item:not(.cas-back)'); if (f) f.focus(); }
     }
-    P.categories.forEach(function (c) {
+    catList.forEach(function (c) {
       var n = P.analyses.filter(function (a) { return a.cat === c.id; }).length;
       var b = h('button', { type: 'button', class: 'menu-item cas-cat', role: 'menuitem', 'aria-haspopup': 'menu', 'data-cat': c.id, 'data-tip': t('cattip.' + c.id),
         onclick: function () { showCat(c.id, false); }, onmouseenter: function () { if (!small) showCat(c.id, false); },
@@ -197,8 +204,7 @@
       cats.appendChild(b);
     });
     showMenu(anchor, menu);
-    if (!small || startCat) showCat(cur || P.categories[0].id, false);
-    if (small && startCat) menu.classList.add('show-items');
+    if (single || !small) showCat(catList[0].id, false);
   }
   function closeMenu() {
     if (openMenu) { openMenu.remove(); openMenu = null; }
@@ -240,9 +246,12 @@
     lang.value = P.i18n.lang;
     var dec = h('select', { class: 'inp' }, h('option', { value: 'auto', text: t('set.decAuto') }), h('option', { value: 'comma', text: t('set.decComma') }), h('option', { value: 'dot', text: t('set.decDot') }));
     dec.value = st.decimal;
+    var ord = h('select', { class: 'inp' }, h('option', { value: 'old', text: t('order.oldLong') }), h('option', { value: 'new', text: t('order.newLong') }));
+    ord.value = resultsOrder();
     var body = h('div', null,
       h('label', { class: 'field' }, h('span', { text: t('set.language') }), lang),
       h('label', { class: 'field' }, h('span', { text: t('set.decimal') }), dec),
+      h('label', { class: 'field' }, h('span', { text: t('order.label') }), ord),
       st.boot && st.boot.dbUrl ? h('div', { class: 'field' }, h('span', { text: t('set.database') }), h('a', { href: st.boot.dbUrl, target: '_blank', rel: 'noopener', text: t('set.openDb') }), h('small', { class: 'muted', text: t('set.dbHint') })) : null,
       h('div', { class: 'about' },
         h('strong', { text: 'Primajana Stats ' + ((st.boot && st.boot.version) || '') }),
@@ -255,6 +264,7 @@
       { label: t('btn.save'), primary: true, onclick: function () {
         st.decimal = dec.value;
         P.api.setSetting('decimal', st.decimal).catch(function () {});
+        if (ord.value !== resultsOrder()) { try { localStorage.setItem('pjs.order', ord.value); } catch (e) { /* ignore */ } P.api.setSetting('order', ord.value).catch(function () {}); }
         closeModal();
         if (lang.value !== P.i18n.lang) setLang(lang.value, true);
         else { applyDecimal(); st.analyses.forEach(runAnalysis); renderAll(); }
@@ -266,7 +276,7 @@
   // ------------------------------------------------------------------
   function ribbonBtn(ic, label, onclick, opts) {
     opts = opts || {};
-    return h('button', { type: 'button', class: 'rbtn' + (opts.caret ? ' caret' : ''), disabled: opts.disabled, onclick: onclick, 'data-tip': opts.tip || label, 'aria-label': label, 'aria-haspopup': opts.caret ? 'menu' : null },
+    return h('button', { type: 'button', class: 'rbtn' + (opts.caret ? ' caret' : ''), 'data-rb': ic, disabled: opts.disabled, onclick: onclick, 'data-tip': opts.tip || label, 'aria-label': label, 'aria-haspopup': opts.caret ? 'menu' : null },
       icon(ic), h('span', { class: 'rlabel', text: label }));
   }
   function renderRibbon() {
@@ -624,7 +634,7 @@
     renderAll();
     scheduleSave();
     if (isMobile()) setPane('left');
-    var card = $('card-' + inst.id); if (card && !isMobile()) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var card = $('card-' + inst.id); if (card && !isMobile()) card.scrollIntoView({ behavior: 'smooth', block: resultsOrder() === 'new' ? 'start' : 'start' });
     return inst;
   }
   function removeAnalysis(id) {
@@ -705,6 +715,7 @@
           ctl.value = o[f.key];
           form.appendChild(h('label', { class: 'field' }, lab(), ctl));
         }
+        if (form.lastChild && !form.lastChild.getAttribute('data-fkey')) form.lastChild.setAttribute('data-fkey', f.key);
       });
     }
     draw();
@@ -898,6 +909,18 @@
     if (old) old.replaceWith(cardEl(inst)); else renderResults();
     if (nav) navRender();
   }
+  // results order: 'old' = oldest at the top (default), 'new' = newest at the top
+  function resultsOrder() { try { return localStorage.getItem('pjs.order') === 'new' ? 'new' : 'old'; } catch (e) { return 'old'; } }
+  function setResultsOrder(v) { try { localStorage.setItem('pjs.order', v); } catch (e) { /* ignore */ } P.api.setSetting && P.api.setSetting('order', v).catch(function () {}); renderOrderSwitch(); renderResults(); }
+  function orderedAnalyses() { var list = st.analyses.map(function (a, i) { return { inst: a, n: i + 1 }; }); return resultsOrder() === 'new' ? list.reverse() : list; }
+  function renderOrderSwitch() {
+    var host = $('orderSwitch'); if (!host) return; clear(host);
+    var cur = resultsOrder();
+    host.appendChild(h('span', { class: 'seg-label', text: t('order.label') }));
+    host.appendChild(h('div', { class: 'seg', role: 'group', 'aria-label': t('order.label') }, [['old', 'order.old'], ['new', 'order.new']].map(function (o) {
+      return h('button', { type: 'button', class: 'seg-b' + (cur === o[0] ? ' on' : ''), 'aria-pressed': cur === o[0] ? 'true' : 'false', 'data-tip': t(o[1] + 'Tip'), onclick: function () { if (resultsOrder() !== o[0]) setResultsOrder(o[0]); } }, t(o[1]));
+    })));
+  }
   function renderResults() {
     var host = clear($('resultsList'));
     $('resultsTools').hidden = !st.analyses.length;
@@ -928,7 +951,8 @@
       updatePaneCount();
       return;
     }
-    st.analyses.forEach(function (a) { host.appendChild(cardEl(a)); });
+    orderedAnalyses().forEach(function (o) { host.appendChild(cardEl(o.inst)); });
+    renderOrderSwitch();
     updatePaneCount();
     maybeResultsTour();
   }
@@ -1013,7 +1037,8 @@
     parts.push(t('out.date') + ': ' + new Date().toLocaleString(P.i18n.lang === 'id' ? 'id-ID' : 'en-GB'));
     parts.push('Primajana Stats');
     model.subtitle = parts.join(' · ');
-    st.analyses.forEach(function (inst, k) {
+    orderedAnalyses().forEach(function (o) {
+      var inst = o.inst, k = o.n - 1;
       var def = P.analysisById(inst.type), res = inst.result, sec = { title: (k + 1) + '. ' + (inst.custom.title || (res && res.title) || t(def.title)), items: [] };
       if (!res) { sec.items.push({ type: 'warn', text: inst.error || t('msg.pending') }); model.sections.push(sec); return; }
       res.warnings.forEach(function (w) { sec.items.push({ type: 'warn', text: w }); });
@@ -1127,6 +1152,28 @@
       return P.docx.build({ title: model.title, subtitle: model.subtitle, lang: P.i18n.lang, footer: 'Primajana Stats ' + P.about.version, blocks: blocks });
     });
   }
+  // Migrate to RStudio: zip with the data, an R script, an RStudio project and a Word guide
+  function buildRPackage() {
+    var pkg = P.rexport.build({ t: t, ds: st.ds, analyses: orderedAnalyses() });
+    var guide = P.docx.build({ title: pkg.guide.title, subtitle: pkg.guide.subtitle, lang: P.i18n.lang, footer: 'Primajana Stats ' + P.about.version, blocks: pkg.guide.blocks });
+    var files = pkg.files.map(function (f) { return { name: pkg.base + '_R/' + f.name, data: P.docx.utf8(f.text) }; });
+    files.push({ name: pkg.base + '_R/Panduan_migrasi_RStudio.docx', data: guide });
+    return { zip: P.docx.zip(files), info: pkg };
+  }
+  function exportR() {
+    if (!st.analyses.some(function (a) { return a.result; })) { toast(t('rx.none'), 'error'); return; }
+    busy(t('rx.busy'));
+    setTimeout(function () {
+      try {
+        var r = buildRPackage();
+        busy(false);
+        download(r.info.base + '_RStudio.zip', 'application/zip', r.zip);
+        modal(t('rx.title'), h('div', null, h('p', { text: t('rx.done', { n: r.info.nSections, k: r.info.nChecks }) }),
+          h('ol', { class: 'rx-steps' }, ['rx.s1', 'rx.s2', 'rx.s3', 'rx.s4'].map(function (k) { return h('li', { text: t(k) }); })),
+          h('p', { class: 'muted small', text: t('rx.note') })), [{ label: t('btn.close'), primary: true, onclick: closeModal }]);
+      } catch (e) { busy(false); toast(t('rx.error') + ' ' + (e && e.message || ''), 'error'); }
+    }, 30);
+  }
   function exportDocx() {
     busy(t('msg.buildingDocx'));
     buildDocx().then(function (bytes) {
@@ -1163,11 +1210,11 @@
       { sel: '#helpBtn', key: 'tour.m.help' }];
     return steps.filter(function (s) { return !s.sel || document.querySelector(s.sel); });
   }
-  function startTour(kind) {
+  function startTour(kind, custom) {
     endTour();
-    var steps = tourSteps(kind);
+    var steps = custom || tourSteps(kind);
     if (!steps.length) return;
-    tourState = { kind: kind, steps: steps, i: 0 };
+    tourState = { kind: kind, steps: steps, i: 0, nav: !!custom };
     var layer = h('div', { class: 'tour-layer', id: 'tourLayer' }, h('div', { class: 'tour-hole', id: 'tourHole' }), h('div', { class: 'tour-pop', id: 'tourPop', role: 'dialog' }));
     layer.addEventListener('click', function (e) { if (e.target === layer) endTour(true); });
     document.body.appendChild(layer);
@@ -1176,7 +1223,10 @@
   function showTourStep() {
     var s = tourState.steps[tourState.i];
     if (s.before) s.before();
-    var el = s.sel ? document.querySelector(s.sel) : null, hole = $('tourHole'), pop = $('tourPop');
+    if (s.pane && isMobile()) setPane(s.pane);
+    document.body.classList.toggle('tour-hide-nav', !!tourState.nav && !s.nav);
+    var el = s.sel ? (typeof s.sel === 'string' ? document.querySelector(s.sel) : s.sel) : null, hole = $('tourHole'), pop = $('tourPop');
+    if (el && el.offsetParent === null && !s.nav) el = null;
     if (el) { el.scrollIntoView({ block: 'nearest' }); }
     var r = el ? el.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2 - 40, width: 0, height: 0 };
     var pad = el ? 6 : 0;
@@ -1186,7 +1236,8 @@
     var n = tourState.steps.length, last = tourState.i === n - 1;
     append(pop, [
       h('div', { class: 'tour-step', text: t('tour.step', { i: tourState.i + 1, n: n }) }),
-      h('h4', { text: t(s.key + '.t') }), h('p', { text: t(s.key + '.d') }),
+      h('h4', { text: s.title || t(s.key + '.t') }), h('p', { class: 'tour-text', text: s.text || t(s.key + '.d') }),
+      s.extra ? h('p', { class: 'tour-extra', text: s.extra }) : null,
       h('div', { class: 'tour-btns' },
         h('button', { class: 'link-small', text: t('tour.skip'), onclick: function () { endTour(true); } }),
         h('span', { class: 'spacer' }),
@@ -1202,6 +1253,8 @@
   }
   function endTour(done) {
     var l = $('tourLayer'); if (l) l.remove();
+    document.body.classList.remove('tour-hide-nav');
+    if (tourState && tourState.nav) { tourState = null; navRender(); return; }
     if (done && tourState) { try { localStorage.setItem('pjs.tour.' + tourState.kind, '1'); } catch (e) { /* ignore */ } }
     tourState = null;
   }
@@ -1433,10 +1486,11 @@
   }
   function openAbout() {
     var a = P.about, L = P.i18n.lang === 'en' ? 'en' : 'id';
-    var rows = [['about.version', a.version + ' (' + a.released + ')'], ['about.author', a.author.full], ['about.affil', a.affiliation[L]], ['about.licenseL', a.license], ['about.url', a.url]].concat(a.doi ? [['DOI', a.doi]] : []);
+    var rows = [['about.version', a.version + ' (' + a.released + ')'], ['about.author', a.author.fullName], ['about.role', a.author.role[L]], ['about.affil', a.affiliation[L]], ['about.operator', a.operator.name + ' (' + a.operator.role[L] + ')'], ['about.licenseL', a.license], ['about.url', a.url]].concat(a.doi ? [['DOI', 'https://doi.org/' + a.doi], ['Zenodo', a.zenodo]] : []);
     modal(t('about.title'), h('div', { class: 'about-box' },
       h('div', { class: 'welcome-head' }, h('div', { class: 'logo big', html: document.getElementById('logoSvg').innerHTML }), h('div', null, h('h2', { text: a.name }), h('p', { class: 'muted', text: t('app.tagline') }))),
-      h('table', { class: 'kv' }, h('tbody', null, rows.map(function (r) { return h('tr', null, h('th', { text: /\./.test(r[0]) ? t(r[0]) : r[0] }), h('td', { text: r[1] })); }))),
+      h('table', { class: 'kv' }, h('tbody', null, rows.map(function (r) { return h('tr', null, h('th', { text: /\./.test(r[0]) ? t(r[0]) : r[0] }), h('td', null, /^https?:/.test(r[1]) ? h('a', { href: r[1], target: '_blank', rel: 'noopener', text: r[1] }) : r[1])); }))),
+      h('p', { class: 'about-dev', text: t('about.devText') }),
       countersEl(false),
       h('div', { class: 'nav-actions' },
         h('button', { type: 'button', class: 'btn primary', onclick: function () { openCite(); } }, icon('quote'), h('span', { text: t('cite.btn') })),
@@ -1627,6 +1681,106 @@
     add();
   }
 
+
+  // "Show me on screen": a detailed, step-by-step spotlight tour for the current Navigator step
+  function navTourSteps(key) {
+    var inst = navInst(), def = inst ? P.analysisById(inst.type) : null, steps = [], L = 'left', R = 'right';
+    function add(sel, k, opt) {
+      opt = opt || {};
+      var el = sel ? (typeof sel === 'string' ? document.querySelector(sel) : sel) : null;
+      if (sel && !el) return;
+      var key = k.indexOf('nt.') === 0 ? k : 'nt.' + k;
+      steps.push({ sel: el || null, title: opt.title || t(key + '.t', opt.p), text: opt.text || t(key + '.d', opt.p), extra: opt.extra || null, pane: opt.pane || L, nav: !!opt.nav, before: opt.before });
+    }
+    function toTab(tab) { return function () { if (st.tab !== tab) { st.tab = tab; renderRibbon(); } }; }
+    function noSel() { if (st.selected) { st.selected = null; renderLeft(); renderResults(); } }
+    function nextStep(k) { add('.nav-root .nav-foot .btn.primary', k, { nav: true }); }
+    if (key === 'data') {
+      toTab('data')(); noSel();
+      add(null, 'intro', { title: t('nt.introT', { s: t('nav.s.data') }), text: t('nt.data.intro') });
+      add('.tab[data-tab="data"]', 'data.tab');
+      add('#ribbon [data-rb="import"]', 'data.import');
+      add('#ribbon [data-rb="open"]', 'data.open');
+      add('#ribbon [data-rb="flask"]', 'data.samples');
+      if (st.ds) {
+        add('#dataView .grid', 'data.grid');
+        add('#dsName', 'data.name', { p: { r: st.ds.rows.length, c: st.ds.vars.length } });
+      } else add('#dataView .empty', 'data.empty');
+      nextStep(st.ds ? 'data.next' : 'data.wait');
+    } else if (key === 'vars') {
+      toTab('data')(); noSel();
+      add(null, 'intro', { title: t('nt.introT', { s: t('nav.s.vars') }), text: t('nt.vars.intro') });
+      if (st.ds) {
+        var counts = { continuous: 0, nominal: 0, ordinal: 0 };
+        st.ds.vars.forEach(function (v) { counts[v.type] = (counts[v.type] || 0) + 1; });
+        add('#dataView .grid thead', 'vars.badges', { extra: t('nt.vars.count', { c: counts.continuous, n: counts.nominal, o: counts.ordinal }) });
+        add('#dataView .grid thead th:nth-child(2)', 'vars.click', { p: { v: st.ds.vars[0].name } });
+        add('#ribbon [data-rb="vars"]', 'vars.modal');
+        add('#ribbon [data-rb="rename"]', 'vars.rename');
+        add('#ribbon [data-rb="save"]', 'vars.save');
+      }
+      nextStep('vars.next');
+    } else if (key === 'choose') {
+      toTab('analyses')();
+      add(null, 'intro', { title: t('nt.introT', { s: t('nav.s.choose') }), text: t('nt.choose.intro') });
+      add('.tab[data-tab="analyses"]', 'choose.tab');
+      add('#ribbon [data-rb="sliders"]', 'choose.menu');
+      add('#ribbon [data-rb="map"]', 'choose.map');
+      add('#ribbon [data-rb="book"]', 'choose.library');
+      add('.nav-root .nav-body', 'choose.nav', { nav: true });
+      nextStep('choose.next');
+    } else if (key === 'settings') {
+      if (!inst) { add(null, 'noInst'); return steps; }
+      if (st.selected !== inst.id) { st.selected = inst.id; renderLeft(); renderResults(); }
+      var a = t(def.title);
+      add(null, 'intro', { title: t('nt.introT', { s: t('nav.s.settings') }), text: t('nt.set.intro', { a: a }) });
+      add('#optionsView .opt-head', 'nt.set.head', { p: { a: a } });
+      var fields = def.fields.filter(function (f) { return fieldVisible(f, inst.options) && document.querySelector('#optionsView [data-fkey="' + f.key + '"]'); });
+      fields.slice(0, 14).forEach(function (f, i) {
+        var v = inst.options[f.key], has = Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== null && v !== '' && v !== false);
+        var shown = Array.isArray(v) ? v.join(', ') : f.type === 'check' ? (v ? t('nt.on') : t('nt.off')) : f.type === 'select' ? (function () { var op = f.options.filter(function (x) { return String(x[0]) === String(v); })[0]; return op ? (/^lbl\./.test(op[1]) ? t(op[1]) : op[1]) : String(v); })() : String(v);
+        if (f.type === 'geo' && v) shown = (P.geo.get(v) && P.geo.get(v).builtin) ? t('geo.' + v) : shown;
+        var status = f.type === 'check' ? t('nt.set.check', { v: shown }) : has ? t('nt.set.cur', { v: shown.length > 80 ? shown.slice(0, 80) + ' ' + t('nt.cut') : shown }) : f.required ? t('nt.set.req') : t('nt.set.opt');
+        var how = f.type === 'var' ? t('nt.how.var') : f.type === 'vars' ? t('nt.how.vars') : f.type === 'check' ? t('nt.how.check') : f.type === 'number' ? t('nt.how.number') : f.type === 'text' ? t('nt.how.text') : f.type === 'level' ? t('nt.how.level') : f.type === 'geo' ? t('nt.how.geo') : t('nt.how.select');
+        add('#optionsView [data-fkey="' + f.key + '"]', 'field', { title: t('nt.set.fieldT', { i: i + 1, n: Math.min(fields.length, 14), f: t(f.label) }) + (f.required ? ' *' : ''),
+          text: P.guide.tip(def.id, f), extra: how + ' ' + status });
+      });
+      add('#card-' + inst.id, 'nt.set.card', { pane: R });
+      nextStep('nt.set.next');
+    } else if (key === 'read') {
+      if (!inst || !inst.result) { add(null, 'noInst'); return steps; }
+      var c = '#card-' + inst.id + ' ';
+      add(null, 'intro', { title: t('nt.introT', { s: t('nav.s.read') }), text: t('nt.read.intro'), pane: R });
+      add(c + '.card-title', 'read.title', { pane: R });
+      if (inst.result.warnings.length) add(c + '.warn', 'read.warn', { pane: R });
+      add(c + '.rtable', 'read.table', { pane: R });
+      if (inst.result.tables.length > 1) add(document.querySelectorAll(c + '.rtable')[1], 'read.table2', { pane: R, p: { n: inst.result.tables.length } });
+      add(c + '.chart-wrap', 'read.chart', { pane: R });
+      add(c + '.chart-tools', 'read.chartTools', { pane: R });
+      add(c + '.interp', 'read.interp', { pane: R });
+      add(c + '.add-note, ' + c + '.user-note', 'read.note', { pane: R });
+      add(c + '.card-actions', 'read.actions', { pane: R });
+      nextStep('read.next');
+    } else if (key === 'export') {
+      add(null, 'intro', { title: t('nt.introT', { s: t('nav.s.export') }), text: t('nt.exp.intro'), pane: R });
+      add('#orderSwitch', 'exp.order', { pane: R });
+      add('#docxBtn', 'exp.docx', { pane: R });
+      add('#printBtn', 'exp.pdf', { pane: R });
+      add('#htmlBtn', 'exp.html', { pane: R });
+      add('#rBtn', 'exp.r', { pane: R });
+      add('#copyAllBtn', 'exp.copy', { pane: R });
+      add('#citeBtn', 'exp.cite', { pane: R });
+      nextStep('exp.finish');
+    }
+    return steps;
+  }
+  function startNavTour() {
+    if (!nav) return;
+    clearFocus();
+    var steps = navTourSteps(NAV_STEPS[nav.step]);
+    if (steps.length) startTour('nav', steps);
+  }
+
   var NAV_VIEW = {
     data: function (body) {
       append(body, [h('p', { text: t('nav.data.intro') }),
@@ -1744,6 +1898,7 @@
         h('div', { class: 'nav-actions' },
           h('button', { type: 'button', class: 'btn', onclick: exportDocx }, icon('word'), h('span', { text: t('btn.docx') })),
           h('button', { type: 'button', class: 'btn', onclick: exportPdf }, icon('pdf'), h('span', { text: t('btn.print') })),
+          h('button', { type: 'button', class: 'btn', onclick: exportR }, icon('rlogo'), h('span', { text: t('rx.btn') })),
           st.ds ? h('button', { type: 'button', class: 'btn', onclick: saveProject }, icon('save'), h('span', { text: t('rb.saveProject') })) : null),
         h('h4', { text: t('nav.exp.next') }),
         h('div', { class: 'nav-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: function () { nav.instId = null; nav.pick = null; nav.node = 'root'; nav.trail = []; navGo(2); } }, h('span', { text: t('nav.exp.another') })))]);
@@ -1778,7 +1933,7 @@
       panel.appendChild(body);
       panel.appendChild(h('div', { class: 'nav-foot' },
         nav.step ? h('button', { type: 'button', class: 'btn', onclick: function () { navGo(nav.step - 1); } }, h('span', { text: t('nav.back') })) : null,
-        h('button', { type: 'button', class: 'btn', onclick: navFocus }, h('span', { text: t('nav.show') })),
+        h('button', { type: 'button', class: 'btn', 'data-tip': t('nt.showTip'), onclick: startNavTour }, icon('help'), h('span', { text: t('nav.show') })),
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', class: 'btn primary', disabled: !ok, onclick: function () { if (last) closeNavigator(); else navGo(nav.step + 1); } }, h('span', { text: last ? t('nav.finish') : t('nav.next') }))));
       if (!ok && !last) panel.appendChild(h('div', { class: 'nav-hint', text: t('nav.hint.' + key) }));
@@ -1799,6 +1954,7 @@
     $('printBtn').addEventListener('click', exportPdf);
     $('htmlBtn').addEventListener('click', exportHtml);
     $('docxBtn').addEventListener('click', exportDocx);
+    $('rBtn').addEventListener('click', exportR);
     $('helpBtn').addEventListener('click', function () { startTour('main'); });
     $('navBtn').addEventListener('click', function () { if (nav) closeNavigator(); else openNavigator(); });
     $('shareBtn').addEventListener('click', openShare);
@@ -1833,6 +1989,7 @@
       st.boot = b; st.datasets = b.datasets || [];
       var s = b.settings || {};
       if (s.decimal) st.decimal = s.decimal;
+      if (s.order === 'new' || s.order === 'old') { try { localStorage.setItem('pjs.order', s.order); } catch (e) { /* ignore */ } }
       if (s.lang && s.lang !== P.i18n.lang) P.i18n.setLang(s.lang);
       try { localStorage.setItem('pjs.lang', P.i18n.lang); } catch (e) { /* ignore */ }
       document.documentElement.lang = P.i18n.lang;
@@ -1851,7 +2008,7 @@
 
   P.app = { state: st, boot: boot, addAnalysis: addAnalysis, openDataset: openDataset, importFile: importFile, buildDocx: buildDocx, reportModel: reportModel,
     reportHtml: reportHtml, startTour: startTour, endTour: endTour, openChartEditor: openChartEditor, rerender: function () { renderAll(); },
-    openNavigator: openNavigator, closeNavigator: closeNavigator, openCite: openCite, openShare: openShare, openAbout: openAbout, openLicense: openLicense, openValidation: openValidation, openGuide: openGuide, openLibrary: openLibrary, loadSample: loadSample, setPane: setPane, nav: function () { return nav; } };
+    openNavigator: openNavigator, closeNavigator: closeNavigator, openCite: openCite, exportR: exportR, buildRPackage: buildRPackage, startNavTour: startNavTour, openShare: openShare, openAbout: openAbout, openLicense: openLicense, openValidation: openValidation, openGuide: openGuide, openLibrary: openLibrary, loadSample: loadSample, setPane: setPane, nav: function () { return nav; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(PJS);
 </script>

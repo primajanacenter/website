@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadHtmlScripts } = require('./load');
 
-const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'I18n3.html', 'About.html', 'Validation.html', 'GeoIdn.html', 'Geo.html', 'Analyses3.html', 'Guide.html', 'Samples.html', 'Charts.html', 'Import.html']);
+const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'I18n3.html', 'I18n4.html', 'About.html', 'Validation.html', 'GeoIdn.html', 'Geo.html', 'Analyses3.html', 'Guide.html', 'Samples.html', 'Charts.html', 'Import.html', 'RExport.html']);
 const P = ctx.PJS;
 const plain = x => JSON.parse(JSON.stringify(x)); // objects from the vm context have a different prototype
 const SRC = path.join(__dirname, '..', 'src');
@@ -110,7 +110,10 @@ test('about: version, citation formats and share links', () => {
   assert.strictEqual(P.about.version, pkg.version);
   P.i18n.setLang('id');
   const c = P.about.citations(new Date(2026, 11, 1));
-  assert.strictEqual(c.apa, 'Harjana, N. P. A. (2026). Primajana Stats (Versi ' + pkg.version + ') [Perangkat lunak komputer]. Universitas Udayana. https://primajana.com/stats/');
+  assert.strictEqual(c.apa, 'Harjana, N. P. A. (2026). Primajana Stats (Versi ' + pkg.version + ') [Perangkat lunak komputer]. Universitas Udayana. https://doi.org/10.5281/zenodo.24717471');
+  assert.ok(/doi       = \{10\.5281\/zenodo\.24717471\}/.test(c.bibtex) && /DO  - 10\.5281\/zenodo\.24717471/.test(c.ris), 'DOI in BibTeX and RIS');
+  assert.strictEqual(P.about.author.fullName, 'Ngakan Putu Anom Harjana');
+  assert.strictEqual(P.about.operator.name, 'PT Primajana Bagia Mesari');
   assert.ok(/^Harjana NPA\. Primajana Stats \[Internet\]/.test(c.vancouver) && /diakses 2026 Dec 1/.test(c.vancouver));
   assert.ok(/@software\{harjana2026primajana,/.test(c.bibtex) && /version   = \{4\./.test(c.bibtex));
   assert.ok(c.ris.startsWith('TY  - COMP') && c.ris.endsWith('ER  - '));
@@ -266,3 +269,52 @@ test('formatting follows decimal separator', () => {
   P.fmt.dec = ','; assert.strictEqual(P.fmt.num(0.0456), '0,046'); assert.strictEqual(P.fmt.p(0.0002), '< 0,001');
   P.fmt.dec = '.'; assert.strictEqual(P.fmt.num(-1.5, 2), '−1.50'); assert.strictEqual(P.fmt.pct(0.256), '25.6%');
 });
+
+// Strip strings and comments from R code, then check that brackets balance (a cheap syntax check without R)
+function rBalanced(code) {
+  let out = '', i = 0, q = null;
+  while (i < code.length) {
+    const ch = code[i];
+    if (q) { if (ch === '\\') { i += 2; continue; } if (ch === q) q = null; i++; continue; }
+    if (ch === '"' || ch === "'" || ch === '`') { q = ch; i++; continue; }
+    if (ch === '#') { while (i < code.length && code[i] !== '\n') i++; continue; }
+    out += ch; i++;
+  }
+  const pairs = { ')': '(', ']': '[', '}': '{' }, st = [];
+  for (const ch of out) {
+    if ('([{'.includes(ch)) st.push(ch);
+    else if (pairs[ch]) { if (st.pop() !== pairs[ch]) return false; }
+  }
+  return st.length === 0 && !q;
+}
+
+for (const lang of ['id', 'en']) {
+  test('migrate to RStudio: every analysis gives a balanced R script with checks (' + lang + ')', () => {
+    P.i18n.setLang(lang); P.fmt.dec = lang === 'id' ? ',' : '.';
+    const t = P.i18n.t, cache = {};
+    const dsFor = k => k === null ? null : (cache[k || 'H'] = cache[k || 'H'] || sampleDataset(DS_FILES[k]));
+    let totalChecks = 0;
+    const noCheck = [];
+    for (const [name, opts] of Object.entries(SCENARIOS)) {
+      const type = opts._type || name, def = P.analysisById(type), o = Object.assign({}, opts);
+      def.fields.forEach(f => { if (o[f.key] === null || o[f.key] === undefined) { if (f.def !== undefined) o[f.key] = f.def; } });
+      const ds = dsFor(opts._ds), res = def.run(ds, o, t);
+      const pkg = P.rexport.build({ t, ds, analyses: [{ inst: { type, options: o, result: res, custom: {} }, n: 1 }] });
+      const script = pkg.files.find(f => /\.R$/.test(f.name)).text;
+      assert.ok(!/undefined|NaN|\[object Object\]/.test(script), name + ': bad text in script');
+      assert.ok(rBalanced(script), name + ': unbalanced brackets in R script');
+      assert.ok(/## (Analisis|Analysis) 1\./.test(script), name + ': no section');
+      assert.ok(!/(tidak dapat dibuat|could not be generated)/.test(script), name + ': template failed: ' + (script.match(/(tidak dapat dibuat|could not be generated)[^\n]*/) || [''])[0]);
+      assert.ok(/(Langkah|Step) 1\.1\./.test(script), name + ': no steps');
+      assert.ok(pkg.guide.blocks.length > 10, name + ': short guide');
+      if (pkg.nChecks === 0) noCheck.push(name);
+      totalChecks += pkg.nChecks;
+      if (ds && script.includes('read.csv(')) {
+        const csv = pkg.files.find(f => /^data_.*\.csv$/.test(f.name));
+        assert.ok(csv && csv.text.split('\n').length >= ds.rows.length + 1, name + ': data csv');
+      }
+    }
+    assert.ok(totalChecks > 150, 'too few automatic checks: ' + totalChecks);
+    assert.ok(noCheck.length <= 8, 'sections without checks: ' + noCheck.join(', '));
+  });
+}

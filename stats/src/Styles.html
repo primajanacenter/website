@@ -291,7 +291,7 @@
   /* menus on small screens become a bottom sheet */
   .menu { border-radius: 3px; }
   .menu-item { border-radius: 2px; }
-  .menu.sheet { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; min-width: 0; max-height: 65vh; z-index: 72; }
+  .menu.sheet { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); min-width: 0; z-index: 72; }
   .menu.sheet .menu-item { padding: 12px 12px; }
   .menu-backdrop { position: fixed; inset: 0; background: rgba(15, 25, 35, .35); z-index: 71; }
 
@@ -403,20 +403,40 @@
 
 
   /* cascading analysis menu */
-  .menu.cascade { display: grid; grid-template-columns: 250px 300px; padding: 0; min-width: 0; max-height: 72vh; overflow: hidden; }
-  .cas-cats { border-right: 1px solid var(--line); padding: 6px; overflow: auto; background: #f7f9fb; }
-  .cas-items { padding: 6px; overflow: auto; }
+  .menu.cascade { display: flex; align-items: stretch; padding: 0; min-width: 0; max-height: min(72vh, calc(100vh - 120px)); overflow: hidden; }
+  .cas-cats { width: 250px; flex: none; border-right: 1px solid var(--line); padding: 6px; overflow-y: auto; min-height: 0; background: #f7f9fb; overscroll-behavior: contain; }
+  .cas-items { width: 300px; flex: none; padding: 6px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+  .menu.cascade.single .cas-items { width: 340px; }
   .cas-cat { flex-direction: row !important; align-items: center !important; gap: 8px; }
   .cas-cat .ico { width: 18px; height: 18px; color: var(--teal); flex: none; }
   .cas-cat span { flex: 1; }
   .cas-cat .cas-n { color: var(--muted); font-size: 11px; }
   .menu .cas-cat.on, .menu .cas-cat.on:hover { background: var(--teal); color: #fff; }
   .menu .cas-cat.on .ico, .menu .cas-cat.on .cas-n { color: #e8f0f8; }
-  .menu.cascade.sheet { grid-template-columns: 1fr; }
+  .menu.sheet { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+  .menu.cascade.sheet { flex-direction: column; max-height: min(80vh, calc(100vh - 24px)); max-height: min(80dvh, calc(100dvh - 24px)); overflow: hidden; }
+  .menu.cascade.sheet .cas-cats, .menu.cascade.sheet .cas-items { width: auto; flex: 1 1 auto; border-right: 0; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   .menu.cascade.step .cas-items { display: none; }
   .menu.cascade.step.show-items .cas-cats { display: none; }
   .menu.cascade.step.show-items .cas-items { display: block; }
+  .menu.cascade.single .cas-cats { display: none !important; }
+  .menu.cascade.single .cas-items { display: block !important; }
+  .menu-grab { display: none; }
+  .menu.sheet .menu-grab { display: block; width: 40px; height: 4px; border-radius: 2px; background: #c9d2dc; margin: 8px auto 2px; flex: none; }
   .cas-back { color: var(--teal-d); font-weight: 600; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; }
+  .rx-steps { margin: 8px 0 12px 20px; line-height: 1.6; }
+  /* Navigator on-screen tour */
+  body.tour-hide-nav .nav-root { visibility: hidden; }
+  .tour-pop { max-height: calc(100vh - 24px); overflow-y: auto; }
+  .tour-pop .tour-extra { background: #f3f6f9; border-left: 3px solid var(--teal); padding: 8px 10px; font-size: 13px; margin: -4px 0 12px; }
+  @media (max-width: 600px) { .tour-pop p { font-size: 13px; } }
+  /* results order switch */
+  .order-switch { margin-right: auto; display: flex; align-items: center; gap: 6px; }
+  .order-switch .seg { margin: 0; flex-wrap: nowrap; }
+  .order-switch .seg-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .order-switch .seg button { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+  @media (max-width: 600px) { .order-switch { margin-right: 0; width: 100%; } }
+  .about-dev { margin: 6px 0 10px; line-height: 1.5; }
   /* interactive maps */
   .chart-wrap.live .chart { max-width: 100% !important; }
   .leaf-map { width: 100%; height: 480px; border: 1px solid var(--line); border-radius: 3px; background: #eef2f6; }

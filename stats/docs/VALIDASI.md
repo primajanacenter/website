@@ -1,4 +1,4 @@
-# Laporan validasi Primajana Stats 4.0.0
+# Laporan validasi Primajana Stats 4.1.0
 
 Setiap prosedur statistik dibandingkan secara otomatis dengan perangkat lunak rujukan yang diakui (SciPy, statsmodels, lifelines, scikit-learn, pingouin, factor_analyzer, PySAL) menggunakan data uji yang sama. Tabel menunjukkan jumlah nilai yang dibandingkan dan selisih relatif terbesar, |nilai Primajana − nilai rujukan| / max(1, |nilai rujukan|).
 

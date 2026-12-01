@@ -11,8 +11,8 @@ window.PRIMAJANA_CONFIG = {
   // Contoh: 'https://script.google.com/macros/s/XXXXXXXX/exec'. Kosong = statistik tidak ditampilkan.
   statsUrl: '',
 
-  // DOI Zenodo setelah perangkat lunak didaftarkan (contoh: '10.5281/zenodo.1234567'). Kosong = sitasi memakai URL.
-  doi: '',
+  // DOI Zenodo (https://zenodo.org/records/24717471). Dipakai di semua format sitasi.
+  doi: '10.5281/zenodo.24717471',
 
   // Alamat resmi aplikasi yang dipakai pada tombol Bagikan dan sitasi.
   publicUrl: 'https://primajana.com/stats/'

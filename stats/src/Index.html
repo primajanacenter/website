@@ -68,8 +68,10 @@
     </section>
     <section class="right" aria-label="Results">
       <div class="results-tools noprint" id="resultsTools" hidden>
+        <div class="order-switch" id="orderSwitch"></div>
         <button class="btn small strong" id="docxBtn" data-i18n-title="tip.docx"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#2b579a"/><path d="M7 8l1.6 8L12 9l3.4 7L17 8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span data-i18n="btn.docx">Unduh Word</span></button>
         <button class="btn small strong" id="printBtn" data-i18n-title="tip.pdf"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#c62828"/><text x="12" y="15.5" font-size="7" font-family="Arial" font-weight="700" text-anchor="middle" fill="#fff">PDF</text></svg></span><span data-i18n="btn.print">Unduh PDF</span></button>
+        <button class="btn small strong" id="rBtn" data-i18n-title="rx.tip"><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="10.5" rx="9" ry="6.5" fill="#9aa3ad"/><ellipse cx="11.5" cy="10.5" rx="6" ry="4" fill="#fff"/><path d="M9 7.5h5.2c1.6 0 2.6.9 2.6 2.2 0 1-.6 1.7-1.6 2l2.3 4.8h-2.7l-2-4.4h-1.3v4.4H9z" fill="#2266b8"/><path d="M11.5 9.3v1.9h2.3c.6 0 1-.4 1-.95s-.4-.95-1-.95z" fill="#fff"/></svg></span><span data-i18n="rx.btn">Migrasi ke RStudio</span></button>
         <button class="btn small" id="htmlBtn" data-i18n-title="tip.html"><span data-i18n="btn.exportHtml">Unduh HTML</span></button>
         <button class="btn small" id="copyAllBtn" data-i18n-title="tip.copyAll"><span data-i18n="btn.copyAll">Salin semua</span></button>
         <button class="btn small danger-text" id="clearBtn" data-i18n-title="tip.clearAll"><span data-i18n="btn.clearAll">Hapus semua</span></button>
@@ -97,6 +99,7 @@
   <?!= include('I18n'); ?>
   <?!= include('I18n2'); ?>
   <?!= include('I18n3'); ?>
+  <?!= include('I18n4'); ?>
   <?!= include('About'); ?>
   <?!= include('Validation'); ?>
   <?!= include('GeoIdn'); ?>
@@ -107,6 +110,7 @@
   <?!= include('Charts'); ?>
   <?!= include('Import'); ?>
   <?!= include('Docx'); ?>
+  <?!= include('RExport'); ?>
   <?!= include('Api'); ?>
   <?!= include('App'); ?>
 </body>

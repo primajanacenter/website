@@ -103,6 +103,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     '<w:style w:type="paragraph" w:styleId="Spacer"><w:name w:val="Spacer"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="80"/></w:pPr><w:rPr><w:sz w:val="12"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Apa"><w:name w:val="APA Report"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="left"/><w:spacing w:after="40"/><w:ind w:left="200" w:right="200"/><w:shd w:val="clear" w:color="auto" w:fill="EEF3F8"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Conclusion"><w:name w:val="Conclusion"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="80" w:after="120"/><w:pBdr><w:left w:val="single" w:sz="18" w:space="6" w:color="1F5F99"/></w:pBdr><w:ind w:left="200"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="left"/><w:spacing w:before="40" w:after="120" w:line="240" w:lineRule="auto"/><w:ind w:left="120"/><w:shd w:val="clear" w:color="auto" w:fill="F1F4F7"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="17"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Warn"><w:name w:val="Warning"/><w:basedOn w:val="Normal"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="FFF4E0"/></w:pPr><w:rPr><w:color w:val="8A4B00"/><w:sz w:val="20"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:color w:val="888888"/><w:sz w:val="16"/></w:rPr></w:style>' +
     '</w:styles>';
@@ -151,7 +152,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     return zip(files);
   }
 
-  P.docx = { build: build, zip: zip, crc32: crc32 };
+  P.docx = { build: build, zip: zip, crc32: crc32, utf8: utf8 };
 })(PJS);
 if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
 </script>

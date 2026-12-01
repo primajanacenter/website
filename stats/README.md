@@ -70,6 +70,8 @@ src/                 ← kode yang di-push ke Apps Script (rootDir clasp)
   I18n.html          terjemahan Indonesia & English
   I18n2.html         terjemahan untuk analisis lanjutan, tooltip, dan Navigator
   I18n3.html         terjemahan peta, menu, sitasi, lisensi, bagikan, statistik
+  I18n4.html         terjemahan panduan di layar Navigator dan migrasi ke RStudio
+  RExport.html       pembuat skrip R dan panduan migrasi ke RStudio
   About.html         metadata, format sitasi, tautan bagikan, penghitung penggunaan
   Validation.html    hasil validasi (dibuat otomatis: npm run validate)
   GeoIdn.html        batas wilayah Indonesia (38 provinsi, 514 kabupaten/kota)
@@ -123,11 +125,18 @@ Untuk mencoba antarmuka tanpa Google, jalankan `npm run preview` lalu buka `dev/
 
 ## Lisensi
 
-Freeware dengan kode tertutup: **Primajana Stats Freeware License 1.0**. Lihat [LICENSE.txt](LICENSE.txt) dan [NOTICE.txt](NOTICE.txt). Hak cipta (c) 2026 N. P. A. Harjana, Universitas Udayana.
+Freeware dengan kode tertutup: **Primajana Stats Freeware License 1.0**. Lihat [LICENSE.txt](LICENSE.txt) dan [NOTICE.txt](NOTICE.txt). Hak cipta (c) 2026 Ngakan Putu Anom Harjana, dosen dan peneliti Universitas Udayana. Hosting dan pengelolaan aplikasi: PT Primajana Bagia Mesari. DOI Zenodo: [10.5281/zenodo.24717471](https://zenodo.org/records/24717471).
+
+## Baru di versi 4.1
+
+- **Migrasi ke RStudio**: tombol di atas hasil membuat paket zip berisi data, skrip R lengkap untuk setiap analisis, proyek RStudio (.Rproj), dan panduan Word langkah demi langkah dengan cara membaca keluaran R dan interpretasinya. Setiap langkah diikuti pengecekan otomatis (`cek()`) yang membandingkan angka R dengan angka Primajana Stats. Prosedur acak (bootstrap, k-means, simulasi) memakai pembangkit acak dan seed yang sama dengan aplikasi.
+- **Panduan di layar Navigator**: tombol *Tunjukkan di layar* menampilkan langkah demi langkah dengan sorotan pada bagian layar yang dimaksud, termasuk setiap isian uji yang dipilih.
+- **Urutan hasil**: pilih *Lama di atas* (bawaan) atau *Baru di atas*; laporan Word/PDF mengikuti urutan yang sama.
+- Menu **Analisis** dan **Peta** terpisah, dan daftar menu dapat digulir di HP.
 
 ## Cara mengutip
 
-Harjana, N. P. A. (2026). *Primajana Stats* (Versi 4.0.0) [Perangkat lunak komputer]. Universitas Udayana. https://primajana.com/stats/
+Harjana, N. P. A. (2026). *Primajana Stats* (Versi 4.1.0) [Perangkat lunak komputer]. Universitas Udayana. https://doi.org/10.5281/zenodo.24717471
 
 Format lain (Vancouver, Harvard, IEEE, BibTeX, RIS) ada di menu **Kutip** aplikasi dan di [CITATION.cff](CITATION.cff). Laporan validasi: [docs/VALIDASI.md](docs/VALIDASI.md).
 

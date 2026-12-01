@@ -4,7 +4,7 @@ Ada tiga cara deploy:
 
 - **Cara C — 3 berkas** (paling mudah, tanpa terminal): salin-tempel isi folder `apps-script-sederhana/`.
 - **Cara A — clasp:** lewat terminal, terhubung dengan GitHub.
-- **Cara B — 24 berkas:** salin-tempel semua isi folder `src/`.
+- **Cara B — 26 berkas:** salin-tempel semua isi folder `src/`.
 
 ---
 
@@ -100,6 +100,8 @@ Dengan cara ini URL web app tidak berubah.
    | `src/I18n.html` | `I18n` | HTML |
    | `src/I18n2.html` | `I18n2` | HTML |
    | `src/I18n3.html` | `I18n3` | HTML |
+   | `src/I18n4.html` | `I18n4` | HTML |
+   | `src/RExport.html` | `RExport` | HTML |
    | `src/About.html` | `About` | HTML |
    | `src/Validation.html` | `Validation` | HTML |
    | `src/GeoIdn.html` | `GeoIdn` | HTML |
