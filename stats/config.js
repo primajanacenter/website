@@ -9,7 +9,7 @@ window.PRIMAJANA_CONFIG = {
 
   // URL server statistik (kunjungan, bagikan, kutip) dari server-statistik/BACA-SAYA.md.
   // Contoh: 'https://script.google.com/macros/s/XXXXXXXX/exec'. Kosong = statistik tidak ditampilkan.
-  statsUrl: '',
+  statsUrl: 'https://script.google.com/macros/s/AKfycbybn7klGwpGC0gXnJDoxmmcX8hvko1BmNF0jJXcfgYuzHyWCNTgFo28R5GpCLGVceJF/exec',
 
   // DOI Zenodo (https://zenodo.org/records/24717471). Dipakai di semua format sitasi.
   doi: '10.5281/zenodo.24717471',
