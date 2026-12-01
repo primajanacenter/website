@@ -1,5 +1,5 @@
 /**
- * Primajana Stats — Google Apps Script web app entry point.
+ * Primajana Stats: Google Apps Script web app entry point.
  *
  * The web app runs as the user accessing it (see appsscript.json), so every
  * user's data lives in a spreadsheet in their own Google Drive (see Db.js).

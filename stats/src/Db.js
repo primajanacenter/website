@@ -1,5 +1,5 @@
 /**
- * Primajana Stats — spreadsheet "database".
+ * Primajana Stats: spreadsheet "database".
  *
  * One spreadsheet per user ("Primajana Stats – Database") in the user's own Drive.
  * Its id is kept in UserProperties. Sheets:

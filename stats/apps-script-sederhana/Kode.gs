@@ -4,7 +4,7 @@
  */
 
 /**
- * Primajana Stats — Google Apps Script web app entry point.
+ * Primajana Stats: Google Apps Script web app entry point.
  *
  * The web app runs as the user accessing it (see appsscript.json), so every
  * user's data lives in a spreadsheet in their own Google Drive (see Db.js).
@@ -67,7 +67,7 @@ function api_setSetting(key, value) { return Db.setSetting(key, value); }
 
 
 /**
- * Primajana Stats — spreadsheet "database".
+ * Primajana Stats: spreadsheet "database".
  *
  * One spreadsheet per user ("Primajana Stats – Database") in the user's own Drive.
  * Its id is kept in UserProperties. Sheets:

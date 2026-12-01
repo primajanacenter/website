@@ -1,6 +1,6 @@
 <script>
 /*
- * Primajana Stats — dependency-free, customisable SVG charts.
+ * Primajana Stats: dependency-free, customisable SVG charts.
  *   PJS.charts.render(spec, style) -> self-contained SVG markup (all text escaped)
  *   PJS.charts.elements(type)      -> list of toggleable elements for the chart editor
  * `style` (all optional): title, subtitle, caption, xLabel, yLabel, palette, size, fontScale,
@@ -10,6 +10,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
 (function (P) {
   'use strict';
   var PALETTES = {
+    sas: ['#2f5d8a', '#c0504d', '#4e8a3e', '#d49a2a', '#7a5aa6', '#3a9ab0', '#7f7f7f', '#a5642a'],
     teal: ['#0b7a75', '#e07a3f', '#5b6abf', '#c2417a', '#3f9d4a', '#b8912b', '#6b7a80', '#8a4fbf'],
     blue: ['#1f4e8c', '#4f8fd6', '#9cc3ef', '#16324f', '#6a7f99', '#c8d9ee', '#2c6fb7', '#8fa8c8'],
     vivid: ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#9a6324'],
@@ -69,7 +70,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     for (k in DEFAULTS) st[k] = DEFAULTS[k];
     if (spec.type === 'km') st.ciBand = !!spec.ci;
     st.title = spec.title; st.xLabel = spec.xLabel; st.yLabel = spec.yLabel; st.subtitle = ''; st.caption = '';
-    st.palette = 'teal'; st.size = 'm'; st.fontScale = 1; st.refLines = [];
+    st.palette = 'sas'; st.size = 'm'; st.fontScale = 1; st.refLines = [];
     style = style || {};
     var TEXT = ['title', 'subtitle', 'caption', 'xLabel', 'yLabel'];
     for (k in style) {
@@ -78,7 +79,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       st[k] = style[k];
     }
     st.yMin = num(style.yMin); st.yMax = num(style.yMax);
-    st.colors = PALETTES[st.palette] || PALETTES.teal;
+    st.colors = PALETTES[st.palette] || PALETTES.sas;
     st.refLines = (st.refLines || []).map(function (r) { return { axis: r.axis === 'x' ? 'x' : 'y', value: num(r.value), label: r.label || '' }; }).filter(function (r) { return r.value !== undefined; });
     return st;
   }
@@ -368,7 +369,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     bars.forEach(function (b, i) {
       var y = f.M.t + (i + 0.15) * f.ph / n, h = 0.7 * f.ph / n;
       [[b.low, st.colors[0]], [b.high, st.colors[1]]].forEach(function (pair) { var x1 = f.X(pair[0]); f.s.push('<rect x="' + Math.min(x0, x1) + '" y="' + y + '" width="' + Math.abs(x1 - x0) + '" height="' + h + '" fill="' + pair[1] + '" fill-opacity=".85"/>'); });
-      f.s.push('<text x="' + (f.M.l - 6) + '" y="' + (y + h / 2 + 4) + '" text-anchor="end" class="cl">' + esc(String(b.label).length > 40 ? String(b.label).slice(0, 39) + '…' : String(b.label)) + '</text>');
+      f.s.push('<text x="' + (f.M.l - 6) + '" y="' + (y + h / 2 + 4) + '" text-anchor="end" class="cl">' + esc(String(b.label).length > 40 ? String(b.label).slice(0, 38) + '..' : String(b.label)) + '</text>');
       if (st.dataLabels) { f.s.push('<text x="' + (f.X(Math.min(b.low, b.high)) - 3) + '" y="' + (y + h / 2 + 4) + '" text-anchor="end" class="cv">' + esc(fmtN(Math.min(b.low, b.high), 0)) + '</text>'); f.s.push('<text x="' + (f.X(Math.max(b.low, b.high)) + 3) + '" y="' + (y + h / 2 + 4) + '" class="cv">' + esc(fmtN(Math.max(b.low, b.high), 0)) + '</text>'); }
     });
     f.s.push('<line x1="' + x0 + '" x2="' + x0 + '" y1="' + f.M.t + '" y2="' + (f.M.t + f.ph) + '" stroke="#222"/>');
@@ -415,7 +416,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     refAxes: function (type) { return REF_AXES[type] || []; },
     hasYRange: function (type) { return !!Y_RANGE[type]; },
     palettes: Object.keys(PALETTES),
-    paletteColors: function (p) { return PALETTES[p] || PALETTES.teal; },
+    paletteColors: function (p) { return PALETTES[p] || PALETTES.sas; },
     defaults: DEFAULTS,
     esc: esc
   };

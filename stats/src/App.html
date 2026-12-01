@@ -1,6 +1,6 @@
 <script>
 /*
- * Primajana Stats — user interface.
+ * Primajana Stats: user interface.
  */
 (function (P) {
   'use strict';
@@ -8,7 +8,7 @@
   var D = P.data, F = P.fmt;
   var EMPTY_DS = { id: null, name: '', vars: [], rows: [] };
   var PAGE = 100;
-  var st = { boot: null, datasets: [], ds: null, analyses: [], selected: null, tab: 'data', page: 0, saveTimer: null, decimal: 'auto', seq: 0 };
+  var st = { boot: null, datasets: [], ds: null, analyses: [], selected: null, tab: 'data', page: 0, saveTimer: null, decimal: 'auto', seq: 0, pane: 'left' };
 
   // ------------------------------------------------------------------
   // DOM helpers
@@ -25,6 +25,7 @@
       else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
       else if (k === 'value') el.value = v;
       else if (k === 'checked') el.checked = !!v;
+      else if (k === 'title') { el.setAttribute('data-tip', v); if (!attrs['aria-label']) el.setAttribute('aria-label', v); }
       else el.setAttribute(k, v === true ? '' : v);
     });
     for (var i = 2; i < arguments.length; i++) append(el, arguments[i]);
@@ -71,6 +72,11 @@
     word: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#2b579a"/><path d="M7 8l1.6 8L12 9l3.4 7L17 8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     pdf: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#c62828"/><text x="12" y="15.5" font-size="7" font-family="Arial" font-weight="700" text-anchor="middle" fill="#fff">PDF</text></svg>',
     help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    minus: '<svg viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    restore: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>',
+    flask: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3M7.5 14h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
     browser: '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
   function icon(name) { return h('span', { class: 'ico', html: ICON[name] || '' }); }
@@ -127,24 +133,43 @@
     });
   }
 
-  // dropdown menus
-  var openMenu = null;
+  // dropdown menus: clicking the same button again closes the menu; one global listener closes it on outside clicks
+  var openMenu = null, menuAnchor = null, menuBackdrop = null;
   function dropdown(anchor, items) {
+    if (openMenu && menuAnchor === anchor) { closeMenu(); return; }
     closeMenu();
-    var r = anchor.getBoundingClientRect();
     var menu = h('div', { class: 'menu', role: 'menu' }, items.map(function (it) {
       if (it.sep) return h('div', { class: 'menu-sep' });
       if (it.header) return h('div', { class: 'menu-head', text: it.header });
-      return h('button', { class: 'menu-item', role: 'menuitem', disabled: it.disabled, onclick: function () { closeMenu(); it.onclick(); } },
+      return h('button', { type: 'button', class: 'menu-item', role: 'menuitem', disabled: it.disabled, 'data-tip': it.tip || null, onclick: function () { closeMenu(); it.onclick(); } },
         h('span', { text: it.label }), it.hint ? h('small', { text: it.hint }) : null);
     }));
-    menu.style.left = Math.min(r.left, window.innerWidth - 300) + 'px';
-    menu.style.top = (r.bottom + 4) + 'px';
+    if (window.innerWidth <= 600) {
+      menu.classList.add('sheet');
+      menuBackdrop = h('div', { class: 'menu-backdrop' });
+      document.body.appendChild(menuBackdrop);
+    }
     document.body.appendChild(menu);
-    openMenu = menu;
-    setTimeout(function () { document.addEventListener('click', closeMenu, { once: true }); }, 0);
+    if (!menu.classList.contains('sheet')) {
+      var r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+      var left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8)), top = r.bottom + 4;
+      if (top + mh > window.innerHeight - 8) top = Math.max(8, window.innerHeight - mh - 8);
+      menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    }
+    openMenu = menu; menuAnchor = anchor;
+    anchor.classList.add('open'); anchor.setAttribute('aria-expanded', 'true');
   }
-  function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
+  function closeMenu() {
+    if (openMenu) { openMenu.remove(); openMenu = null; }
+    if (menuBackdrop) { menuBackdrop.remove(); menuBackdrop = null; }
+    if (menuAnchor) { menuAnchor.classList.remove('open'); menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (!openMenu) return;
+    if (openMenu.contains(e.target) || (menuAnchor && menuAnchor.contains(e.target))) return;
+    closeMenu();
+  }, true);
+  window.addEventListener('resize', function () { if (openMenu && !openMenu.classList.contains('sheet')) closeMenu(); });
 
   // ------------------------------------------------------------------
   // Language & settings
@@ -165,7 +190,7 @@
   }
   function applyStatic() {
     document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
-    document.querySelectorAll('[data-i18n-title]').forEach(function (el) { el.title = t(el.getAttribute('data-i18n-title')); el.setAttribute('aria-label', el.title); });
+    document.querySelectorAll('[data-i18n-title]').forEach(function (el) { var v = t(el.getAttribute('data-i18n-title')); el.removeAttribute('title'); el.setAttribute('data-tip', v); el.setAttribute('aria-label', v); });
     $('langSelect').value = P.i18n.lang;
   }
 
@@ -200,34 +225,40 @@
   // ------------------------------------------------------------------
   function ribbonBtn(ic, label, onclick, opts) {
     opts = opts || {};
-    return h('button', { class: 'rbtn' + (opts.caret ? ' caret' : ''), disabled: opts.disabled, onclick: onclick, title: opts.title || label },
+    return h('button', { type: 'button', class: 'rbtn' + (opts.caret ? ' caret' : ''), disabled: opts.disabled, onclick: onclick, 'data-tip': opts.tip || label, 'aria-label': label, 'aria-haspopup': opts.caret ? 'menu' : null },
       icon(ic), h('span', { class: 'rlabel', text: label }));
   }
   function renderRibbon() {
+    closeMenu();
     var r = clear($('ribbon')), hasDs = !!st.ds;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === st.tab); b.setAttribute('aria-selected', b.getAttribute('data-tab') === st.tab); });
     if (st.tab === 'data') {
       append(r, [
-        ribbonBtn('import', t('rb.import'), pickFile),
-        ribbonBtn('open', t('rb.open'), function (ev) { openDatasetMenu(ev.currentTarget); }, { caret: true }),
+        ribbonBtn('import', t('rb.import'), pickFile, { tip: t('rbtip.import') }),
+        ribbonBtn('open', t('rb.open'), function (ev) { openDatasetMenu(ev.currentTarget); }, { caret: true, tip: t('rbtip.open') }),
+        ribbonBtn('flask', t('rb.samples'), function (ev) { openSampleMenu(ev.currentTarget); }, { caret: true, tip: t('rbtip.samples') }),
         h('div', { class: 'rsep' }),
-        ribbonBtn('vars', t('rb.variables'), function () { openVarModal(); }, { disabled: !hasDs }),
-        ribbonBtn('rename', t('rb.rename'), renameDataset, { disabled: !hasDs }),
-        ribbonBtn('save', t('rb.saveProject'), saveProject, { disabled: !hasDs, title: t('rb.saveProjectHint') }),
-        ribbonBtn('export', t('rb.exportCsv'), exportCsv, { disabled: !hasDs }),
-        ribbonBtn('trash', t('rb.delete'), deleteDataset, { disabled: !hasDs })]);
+        ribbonBtn('vars', t('rb.variables'), function () { openVarModal(); }, { disabled: !hasDs, tip: t('rbtip.vars') }),
+        ribbonBtn('rename', t('rb.rename'), renameDataset, { disabled: !hasDs, tip: t('rbtip.rename') }),
+        ribbonBtn('save', t('rb.saveProject'), saveProject, { disabled: !hasDs, tip: t('rb.saveProjectHint') }),
+        ribbonBtn('export', t('rb.exportCsv'), exportCsv, { disabled: !hasDs, tip: t('rbtip.export') }),
+        ribbonBtn('trash', t('rb.delete'), deleteDataset, { disabled: !hasDs, tip: t('rbtip.delete') }),
+        h('div', { class: 'rsep' }),
+        ribbonBtn('compass', t('nav.btn'), openNavigator, { tip: t('nav.tip') })]);
     } else {
       P.categories.forEach(function (c) {
         append(r, ribbonBtn(c.id, t(c.label), function (ev) {
-          var anchor = ev.currentTarget;
-          dropdown(anchor, P.analyses.filter(function (a) { return a.cat === c.id; }).map(function (a) {
-            return { label: t(a.title), onclick: function () { addAnalysis(a.id); } };
-          }));
-        }, { caret: true }));
+          dropdown(ev.currentTarget, [{ header: t(c.label) }].concat(P.analyses.filter(function (a) { return a.cat === c.id; }).map(function (a) {
+            return { label: t(a.title), tip: P.guide.pick(P.guide.tests[a.id].d), onclick: function () { addAnalysis(a.id); } };
+          })));
+        }, { caret: true, tip: t('cattip.' + c.id) }));
       });
+      append(r, [h('div', { class: 'rsep' }),
+        ribbonBtn('book', t('gd.library'), openLibrary, { tip: t('rbtip.library') }),
+        ribbonBtn('compass', t('nav.btn'), openNavigator, { tip: t('nav.tip') })]);
     }
     var dsLabel = $('dsName');
-    dsLabel.textContent = st.ds ? st.ds.name + ' · ' + t('lbl.nRowsCols', { r: st.ds.rows.length, c: st.ds.vars.length }) : t('lbl.noDataset');
+    dsLabel.textContent = st.ds ? st.ds.name + ' (' + t('lbl.nRowsCols', { r: st.ds.rows.length, c: st.ds.vars.length }) + ')' : t('lbl.noDataset');
   }
 
   function openDatasetMenu(anchor) {
@@ -422,7 +453,9 @@
       host.appendChild(h('div', { class: 'empty' },
         h('div', { class: 'empty-icon', html: ICON.import }),
         h('h3', { text: t('empty.dataTitle') }), h('p', { text: t('empty.dataText') }),
-        h('button', { class: 'btn primary', text: t('rb.import'), onclick: pickFile }),
+        h('div', { class: 'empty-actions' }, h('button', { type: 'button', class: 'btn primary', text: t('rb.import'), onclick: pickFile }),
+          h('button', { type: 'button', class: 'btn', text: t('rb.samples'), onclick: function (e) { openSampleMenu(e.currentTarget); } }),
+          h('button', { type: 'button', class: 'btn', text: t('nav.btn'), onclick: openNavigator })),
         st.datasets.length ? h('div', { class: 'recent' }, h('h4', { text: t('rb.myDatasets') }),
           st.datasets.slice(0, 8).map(function (d) { return h('button', { class: 'link-btn', onclick: function () { openDataset(d.id); } }, h('span', { text: d.name }), h('small', { text: t('lbl.nRowsCols', { r: d.nRows, c: d.nCols }) })); })) : null,
         h('p', { class: 'muted small', text: t('empty.analysisNoData') })));
@@ -443,9 +476,9 @@
       })));
     host.appendChild(h('div', { class: 'grid-wrap' }, table));
     host.appendChild(h('div', { class: 'pager' },
-      h('button', { class: 'btn small', disabled: st.page === 0, text: '‹', 'aria-label': t('btn.prev'), onclick: function () { st.page--; renderData(); } }),
+      h('button', { class: 'btn small', disabled: st.page === 0, text: t('btn.prev'), onclick: function () { st.page--; renderData(); } }),
       h('span', { text: t('lbl.page', { p: st.page + 1, n: pages, from: start + 1, to: start + slice.length, total: ds.rows.length }) }),
-      h('button', { class: 'btn small', disabled: st.page >= pages - 1, text: '›', 'aria-label': t('btn.next'), onclick: function () { st.page++; renderData(); } })));
+      h('button', { class: 'btn small', disabled: st.page >= pages - 1, text: t('btn.next'), onclick: function () { st.page++; renderData(); } })));
   }
 
   function openVarModal(focusIdx) {
@@ -553,14 +586,16 @@
     runAnalysis(inst);
     renderAll();
     scheduleSave();
-    var card = $('card-' + inst.id); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (isMobile()) setPane('left');
+    var card = $('card-' + inst.id); if (card && !isMobile()) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return inst;
   }
   function removeAnalysis(id) {
     st.analyses = st.analyses.filter(function (a) { return a.id !== id; });
     if (st.selected === id) st.selected = null;
     renderAll(); scheduleSave();
   }
-  function selectAnalysis(id) { st.selected = id; renderLeft(); renderResults(); }
+  function selectAnalysis(id) { st.selected = id; renderLeft(); renderResults(); if (isMobile()) setPane('left'); navRender(); }
   function scheduleSave() {
     if (!st.ds) return;
     clearTimeout(st.saveTimer);
@@ -579,14 +614,15 @@
       clear(form);
       def.fields.forEach(function (f) {
         if (!fieldVisible(f, o)) return;
-        var label = t(f.label), ctl;
+        var label = t(f.label), ctl, tip = tipI(P.guide.tip(def.id, f));
+        var lab = function (extra) { return h('span', { class: 'f-label' }, h('span', { text: label }), f.required ? h('b', { class: 'req', text: ' *' }) : null, extra || null, tip); };
         if (f.type === 'var') {
           var opts = filterVars(f.filter);
           ctl = h('select', { class: 'inp', onchange: function () { o[f.key] = ctl.value; draw(); rerun(); } },
             h('option', { value: '', text: f.required ? t('opt.choose') : t('opt.none') }), opts.map(function (n) { return h('option', { value: n, text: n }); }));
           ctl.value = o[f.key] || '';
           if (!opts.length) ctl.disabled = true;
-          form.appendChild(h('label', { class: 'field' }, h('span', null, label, f.required ? h('b', { class: 'req', text: ' *' }) : null, h('small', { class: 'muted', text: ' ' + t('filter.' + f.filter) })), ctl));
+          form.appendChild(h('label', { class: 'field' }, lab(h('small', { class: 'muted', text: t('filter.' + f.filter) })), ctl));
         } else if (f.type === 'vars') {
           var all = filterVars(f.filter), box = h('div', { class: 'checklist' });
           if (!all.length) box.appendChild(h('div', { class: 'muted small', text: t('opt.noVars', { type: t('filter.' + f.filter) }) }));
@@ -598,41 +634,45 @@
             } });
             box.appendChild(h('label', { class: 'check' }, cb, h('span', { text: n })));
           });
-          form.appendChild(h('div', { class: 'field' }, h('span', null, label, f.required ? h('b', { class: 'req', text: ' *' }) : null, h('small', { class: 'muted', text: ' ' + t('filter.' + f.filter) })), box));
+          form.appendChild(h('div', { class: 'field' }, lab(h('small', { class: 'muted', text: t('filter.' + f.filter) })), box));
         } else if (f.type === 'level') {
           var lv = o[f.of] ? D.levelsOf(ds, o[f.of]) : [];
           if (o[f.of] && lv.indexOf(o[f.key]) < 0) o[f.key] = D.guessPositive(lv);
           ctl = h('select', { class: 'inp', disabled: !lv.length, onchange: function () { o[f.key] = ctl.value; rerun(); } }, lv.map(function (l) { return h('option', { value: l, text: l }); }));
           ctl.value = o[f.key] || '';
-          form.appendChild(h('label', { class: 'field sub' }, h('span', { text: label }), ctl));
+          form.appendChild(h('label', { class: 'field sub' }, lab(), ctl));
         } else if (f.type === 'check') {
           ctl = h('input', { type: 'checkbox', checked: o[f.key], onchange: function () { o[f.key] = ctl.checked; rerun(); } });
-          form.appendChild(h('label', { class: 'check' }, ctl, h('span', { text: label })));
+          form.appendChild(h('div', { class: 'check-row' }, h('label', { class: 'check' }, ctl, h('span', { text: label })), tip));
         } else if (f.type === 'number') {
           ctl = h('input', { type: 'text', inputmode: 'decimal', class: 'inp num', value: o[f.key], oninput: function () { o[f.key] = ctl.value; clearTimeout(ctl._t); ctl._t = setTimeout(rerun, 350); } });
-          form.appendChild(h('label', { class: 'field' + (f.showIf ? ' sub' : '') }, h('span', { text: label }), ctl));
+          form.appendChild(h('label', { class: 'field' + (f.showIf ? ' sub' : '') }, lab(), ctl));
         } else if (f.type === 'text') {
           ctl = f.rows === 1 ? h('input', { type: 'text', class: 'inp', spellcheck: 'false', oninput: function () { o[f.key] = ctl.value; clearTimeout(ctl._t); ctl._t = setTimeout(rerun, 600); } })
             : h('textarea', { class: 'inp mono', rows: String(f.rows || 8), spellcheck: 'false', oninput: function () { o[f.key] = ctl.value; clearTimeout(ctl._t); ctl._t = setTimeout(rerun, 600); } });
           ctl.value = o[f.key];
-          form.appendChild(h('label', { class: 'field' + (f.showIf ? ' sub' : '') }, h('span', { text: label }), f.hint ? h('small', { class: 'muted', text: t(f.hint) }) : null, ctl,
+          form.appendChild(h('label', { class: 'field' + (f.showIf ? ' sub' : '') }, lab(), f.hint ? h('small', { class: 'muted', text: t(f.hint) }) : null, ctl,
             f.example ? h('button', { class: 'link-small', text: t('opt.useExample'), onclick: function (e) { e.preventDefault(); o[f.key] = f.def; ctl.value = f.def; rerun(); } }) : null));
         } else if (f.type === 'select') {
           ctl = h('select', { class: 'inp', onchange: function () { o[f.key] = ctl.value; draw(); rerun(); } },
             f.options.map(function (op) { return h('option', { value: op[0], text: /^lbl\./.test(op[1]) ? t(op[1]) : op[1] }); }));
           ctl.value = o[f.key];
-          form.appendChild(h('label', { class: 'field' }, h('span', { text: label }), ctl));
+          form.appendChild(h('label', { class: 'field' }, lab(), ctl));
         }
       });
     }
     draw();
     host.appendChild(h('div', { class: 'opt-head' },
       h('div', null, h('div', { class: 'muted small', text: t(P.categories.filter(function (c) { return c.id === def.cat; })[0].label) }), h('h2', { text: t(def.title) })),
-      h('button', { class: 'btn', onclick: function () { st.selected = null; renderLeft(); renderResults(); } }, icon('close'), h('span', { text: t('btn.done') }))));
-    host.appendChild(h('p', { class: 'muted small', text: t('help.' + def.id) }));
+      h('div', { class: 'opt-head-actions' },
+        h('button', { type: 'button', class: 'btn', 'data-tip': t('gd.btnTip'), onclick: function () { openGuide(def.id, { noUse: true }); } }, icon('book'), h('span', { text: t('gd.btn') })),
+        h('button', { type: 'button', class: 'btn', 'data-tip': t('btn.doneTip'), onclick: function () { st.selected = null; renderLeft(); renderResults(); navRender(); } }, icon('close'), h('span', { text: t('btn.done') })))));
+    host.appendChild(h('p', { class: 'opt-help', text: t('help.' + def.id) }));
+    host.appendChild(h('p', { class: 'muted small', text: t('opt.tipHint') }));
     if (!st.ds && def.fields.some(function (f) { return f.type === 'var' || f.type === 'vars'; }) && !def.fields.some(function (f) { return f.key === 'mode'; }))
       host.appendChild(h('div', { class: 'warn', text: t('empty.needData') }));
     host.appendChild(form);
+    host.appendChild(h('div', { class: 'mobile-only opt-mobile-foot' }, h('button', { type: 'button', class: 'btn primary', onclick: function () { setPane('right'); var c = $('card-' + inst.id); if (c) c.scrollIntoView(); } }, h('span', { text: t('pane.toResults') }))));
   }
 
   function renderLeft() {
@@ -731,7 +771,7 @@
       p.conclusion.forEach(function (x) { body.appendChild(h('p', { class: 'ip-concl', text: x })); });
     }
     var box = h('section', { class: 'interp' },
-      h('div', { class: 'interp-head' }, icon('bulb'), h('h4', { text: t('out.interp') }), c.interp ? h('span', { class: 'chip', text: t('out.edited') }) : h('span', { class: 'chip auto', text: t('out.auto') }),
+      h('div', { class: 'interp-head' }, h('h4', { text: t('out.interp') }), c.interp ? h('span', { class: 'chip', text: t('out.edited') }) : null,
         h('div', { class: 'mini-actions noprint' },
           h('button', { class: 'icon-btn tiny', title: t('out.editInterp'), 'aria-label': t('out.editInterp'), onclick: function () { editInterp(inst); } }, icon('edit')),
           c.interp ? h('button', { class: 'icon-btn tiny', title: t('out.resetInterp'), 'aria-label': t('out.resetInterp'), onclick: function () { delete c.interp; changed(inst); } }, icon('reset')) : null,
@@ -805,6 +845,7 @@
   function renderCard(inst) {
     var old = $('card-' + inst.id);
     if (old) old.replaceWith(cardEl(inst)); else renderResults();
+    if (nav) navRender();
   }
   function renderResults() {
     var host = clear($('resultsList'));
@@ -813,18 +854,23 @@
       host.appendChild(h('div', { class: 'welcome' },
         h('div', { class: 'welcome-head' }, h('div', { class: 'logo big', html: document.getElementById('logoSvg').innerHTML }),
           h('div', null, h('h2', { text: 'Primajana Stats' }), h('p', { class: 'muted', text: t('app.tagline') }))),
-        h('h3', { text: t('welcome.start') }),
-        h('ol', null, ['welcome.s1', 'welcome.s2', 'welcome.s3', 'welcome.s4'].map(function (k) { return h('li', { text: t(k) }); })),
-        h('button', { class: 'btn', onclick: function () { startTour('main'); } }, icon('help'), h('span', { text: t('tour.start') })),
+        h('div', { class: 'welcome-actions' },
+          h('button', { type: 'button', class: 'wa primary', onclick: openNavigator }, icon('compass'), h('strong', { text: t('welcome.navT') }), h('span', { text: t('welcome.navD') })),
+          h('button', { type: 'button', class: 'wa', onclick: openLibrary }, icon('book'), h('strong', { text: t('welcome.libT') }), h('span', { text: t('welcome.libD') })),
+          h('button', { type: 'button', class: 'wa', onclick: function () { startTour('main'); } }, icon('help'), h('strong', { text: t('welcome.tourT') }), h('span', { text: t('welcome.tourD') }))),
         h('h3', { text: t('welcome.analyses') }),
         h('div', { class: 'welcome-cats' }, P.categories.map(function (c) {
-          return h('div', { class: 'wc' }, icon(c.id), h('strong', { text: t(c.label) }),
-            h('small', { text: P.analyses.filter(function (a) { return a.cat === c.id; }).map(function (a) { return t(a.title); }).join(' · ') }));
+          return h('div', { class: 'wc' }, h('div', { class: 'wc-head' }, icon(c.id), h('strong', { text: t(c.label) })),
+            h('ul', null, P.analyses.filter(function (a) { return a.cat === c.id; }).map(function (a) {
+              return h('li', null, h('button', { type: 'button', class: 'link-small', 'data-tip': P.guide.pick(P.guide.tests[a.id].d), onclick: function () { openGuide(a.id); } }, h('span', { text: t(a.title) })));
+            })));
         })),
         h('p', { class: 'privacy', text: t('about.privacy') })));
+      updatePaneCount();
       return;
     }
     st.analyses.forEach(function (a) { host.appendChild(cardEl(a)); });
+    updatePaneCount();
     maybeResultsTour();
   }
 
@@ -1102,12 +1148,349 @@
     if (!document.querySelector('.card .interp')) return;
     setTimeout(function () { if (!tourState && document.querySelector('.card .interp') && !$('modalRoot').firstChild) startTour('results'); }, 600);
   }
-  window.addEventListener('resize', function () { if (tourState) showTourStep(); });
+  window.addEventListener('resize', function () { if (tourState) showTourStep(); if (nav) navRender(); if (!isMobile()) { document.body.classList.remove('pane-right'); } else setPane(st.pane); });
+
+  // ------------------------------------------------------------------
+  // Tooltips: any element with data-tip shows a small help box (hover on desktop, tap on the "i" button on touch screens)
+  // ------------------------------------------------------------------
+  var tipBox = null, tipFor = null;
+  var canHover = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  function tipI(text) {
+    return h('button', { type: 'button', class: 'tip-i', 'data-tip': text, 'aria-label': text, onclick: function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (tipFor === e.currentTarget) hideTip(); else showTip(e.currentTarget);
+    } }, 'i');
+  }
+  function showTip(el) {
+    var text = el.getAttribute('data-tip'); if (!text) return;
+    if (!tipBox) { tipBox = h('div', { class: 'tipbox', role: 'tooltip', id: 'tipBox' }); document.body.appendChild(tipBox); }
+    tipBox.textContent = text; tipBox.hidden = false; tipFor = el;
+    tipBox.style.maxWidth = Math.min(320, window.innerWidth - 16) + 'px'; tipBox.style.left = '0px'; tipBox.style.top = '0px';
+    var r = el.getBoundingClientRect(), bw = tipBox.offsetWidth, bh = tipBox.offsetHeight;
+    var left = Math.max(8, Math.min(window.innerWidth - bw - 8, r.left + r.width / 2 - bw / 2));
+    var top = r.bottom + 8; if (top + bh > window.innerHeight - 8) top = Math.max(8, r.top - bh - 8);
+    tipBox.style.left = left + 'px'; tipBox.style.top = top + 'px';
+  }
+  function hideTip() { if (tipBox) tipBox.hidden = true; tipFor = null; }
+  function initTips() {
+    document.addEventListener('mouseover', function (e) {
+      if (!canHover) return;
+      var el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el === tipFor) return;
+      if (el) showTip(el); else if (tipFor) hideTip();
+    });
+    document.addEventListener('focusin', function (e) {
+      var el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null, kb = false;
+      try { kb = el && el.matches(':focus-visible'); } catch (x) { kb = false; }
+      if (kb) showTip(el);
+    });
+    document.addEventListener('focusout', function () { if (tipFor && !tipFor.classList.contains('tip-i')) hideTip(); });
+    document.addEventListener('pointerdown', function (e) { if (tipFor && !(e.target.closest && e.target.closest('.tip-i'))) hideTip(); }, true);
+    window.addEventListener('scroll', hideTip, true);
+    window.addEventListener('resize', hideTip);
+  }
+
+  // ------------------------------------------------------------------
+  // Test guide (description, assumptions, examples) and test library
+  // ------------------------------------------------------------------
+  function catOf(def) { return P.categories.filter(function (c) { return c.id === def.cat; })[0] || { label: '' }; }
+  function gp(pair) { return P.guide.pick(pair); }
+  function guideBody(id) {
+    var g = P.guide.tests[id], def = P.analysisById(id);
+    var sec = function (key, content) { return h('section', { class: 'gd-sec gd-' + key }, h('h3', { text: t('gd.' + key) }), content); };
+    var list = function (arr) { return h('ul', null, arr.map(function (x) { return h('li', { text: gp(x) }); })); };
+    return h('div', { class: 'guide' },
+      h('div', { class: 'gd-cat', text: t(catOf(def).label) }),
+      sec('what', h('p', { text: gp(g.d) })),
+      sec('when', h('p', { text: gp(g.w) })),
+      sec('vars', list(g.v)),
+      sec('assume', list(g.a)),
+      sec('example', h('p', { text: gp(g.e) })),
+      sec('question', h('p', { text: gp(g.q) })),
+      sec('read', h('p', { text: gp(g.r) })));
+  }
+  function openGuide(id, opts) {
+    opts = opts || {};
+    var btns = [];
+    if (opts.back) btns.push({ label: t('gd.backList'), onclick: opts.back });
+    btns.push({ label: t('btn.close'), onclick: closeModal });
+    if (!opts.noUse) btns.push({ label: t('gd.use'), primary: true, onclick: function () { closeModal(); addAnalysis(id); } });
+    modal(t(P.analysisById(id).title), guideBody(id), btns, { wide: true });
+  }
+  function openLibrary() {
+    var search = h('input', { type: 'search', class: 'inp', placeholder: t('gd.search'), 'aria-label': t('gd.search') });
+    var box = h('div', { class: 'lib' });
+    function draw() {
+      var q = search.value.trim().toLowerCase(); clear(box);
+      P.categories.forEach(function (c) {
+        var items = P.analyses.filter(function (a) { return a.cat === c.id && (!q || (t(a.title) + ' ' + gp(P.guide.tests[a.id].d)).toLowerCase().indexOf(q) >= 0); });
+        if (!items.length) return;
+        box.appendChild(h('div', { class: 'lib-cat' }, h('h3', null, icon(c.id), h('span', { text: t(c.label) })),
+          items.map(function (a) {
+            return h('button', { type: 'button', class: 'lib-item', onclick: function () { openGuide(a.id, { back: openLibrary }); } },
+              h('strong', { text: t(a.title) }), h('span', { text: gp(P.guide.tests[a.id].d) }));
+          })));
+      });
+      if (!box.firstChild) box.appendChild(h('p', { class: 'muted', text: t('gd.noMatch') }));
+    }
+    search.addEventListener('input', draw);
+    modal(t('gd.library'), h('div', null, h('p', { class: 'muted', text: t('gd.libraryIntro') }), search, box), [{ label: t('btn.close'), onclick: closeModal }], { wide: true });
+    draw();
+  }
+
+  // ------------------------------------------------------------------
+  // Mobile: one pane at a time (data & settings, or results)
+  // ------------------------------------------------------------------
+  function isMobile() { return window.innerWidth <= 820; }
+  function setPane(p) {
+    st.pane = p === 'right' ? 'right' : 'left';
+    document.body.classList.toggle('pane-right', st.pane === 'right');
+    document.body.classList.toggle('pane-left', st.pane === 'left');
+    var sw = $('paneSwitch');
+    if (sw) sw.querySelectorAll('button').forEach(function (b) { var on = b.getAttribute('data-pane') === st.pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  }
+  function updatePaneCount() { var c = $('paneCount'); if (c) c.textContent = st.analyses.length ? String(st.analyses.length) : ''; }
+
+  // ------------------------------------------------------------------
+  // Sample data (embedded copies of contoh-data/)
+  // ------------------------------------------------------------------
+  function sampleName(key) { var n = P.samples[key].name; return P.i18n.lang === 'en' ? n.en : n.id; }
+  function sampleKeyOf(ds) {
+    if (!ds || !P.samples) return null;
+    for (var k in P.samples) { var n = P.samples[k].name; if (ds.name === n.id || ds.name === n.en) return k; }
+    return null;
+  }
+  function loadSample(key) {
+    var s = P.samples[key];
+    var existing = st.datasets.filter(function (d) { return d.name === s.name.id || d.name === s.name.en; })[0];
+    if (existing) return openDataset(existing.id);
+    var p = P.importer.fromMatrix(P.importer.parseCSV(s.csv).rows, true);
+    p.vars.forEach(function (v) { if (s.types[v.name]) v.type = s.types[v.name]; });
+    var ds = { name: sampleName(key), vars: p.vars, rows: p.rows };
+    busy(t('msg.uploading'), 0);
+    return P.api.uploadDataset(ds, function (f) { busy(t('msg.uploading'), f); }).then(function (id) {
+      busy(false); toast(t('msg.imported', { name: ds.name }), 'ok');
+      return refreshDatasets().then(function () { return openDataset(id); });
+    }).catch(function (e) { busy(false); toast(t('err.upload') + ' ' + errMsg(e), 'error'); });
+  }
+  function openSampleMenu(anchor) {
+    dropdown(anchor, [{ header: t('nav.samplesHead') }].concat(Object.keys(P.samples).map(function (k) {
+      return { label: sampleName(k), hint: t('nav.sample.' + k), onclick: function () { loadSample(k); } };
+    })));
+  }
+
+  // ------------------------------------------------------------------
+  // Navigator mode: a step-by-step guide from data to export
+  // ------------------------------------------------------------------
+  var nav = null;
+  var NAV_STEPS = ['data', 'vars', 'choose', 'settings', 'read', 'export'];
+  function needsData(def) { return def.fields.some(function (f) { return f.type === 'var' || f.type === 'vars'; }) && !def.fields.some(function (f) { return f.key === 'mode'; }); }
+  function navInst() { return nav && nav.instId ? st.analyses.filter(function (a) { return a.id === nav.instId; })[0] || null : null; }
+  function openNavigator() {
+    closeMenu(); endTour(); closeModal();
+    if (!nav) nav = { step: 0, node: 'root', trail: [], pick: null, instId: null, min: false, noData: false };
+    nav.min = false;
+    if (nav.step === 0 && st.ds) nav.step = 1;
+    navRender(); navFocus();
+  }
+  function closeNavigator() { nav = null; clearFocus(); navRender(); }
+  function clearFocus() { document.querySelectorAll('.nav-focus').forEach(function (el) { el.classList.remove('nav-focus'); }); }
+  function focusEl(sel, pane) {
+    clearFocus();
+    if (isMobile()) setPane(pane || 'left');
+    var el = typeof sel === 'string' ? document.querySelector(sel) : sel;
+    if (!el) return;
+    el.classList.add('nav-focus');
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+  }
+  function navGo(i) { nav.step = Math.max(0, Math.min(NAV_STEPS.length - 1, i)); nav.min = false; navRender(); navFocus(); var b = document.querySelector('.nav-body'); if (b) b.scrollTop = 0; }
+  function navFocus() {
+    if (!nav) return;
+    var key = NAV_STEPS[nav.step], inst = navInst();
+    if (key === 'data') { if (st.tab !== 'data') { st.tab = 'data'; renderRibbon(); } if (st.selected) { st.selected = null; renderLeft(); renderResults(); } focusEl(st.ds ? '#dataView' : '#ribbon', 'left'); }
+    else if (key === 'vars') { if (st.tab !== 'data') { st.tab = 'data'; renderRibbon(); } if (st.selected) { st.selected = null; renderLeft(); renderResults(); } focusEl('#dataView', 'left'); }
+    else if (key === 'choose') { if (st.tab !== 'analyses') { st.tab = 'analyses'; renderRibbon(); } focusEl('#ribbon', 'left'); }
+    else if (key === 'settings') { if (inst && st.selected !== inst.id) { st.selected = inst.id; renderLeft(); renderResults(); } focusEl('#optionsView', 'left'); }
+    else if (key === 'read') { if (inst) focusEl('#card-' + inst.id, 'right'); }
+    else if (key === 'export') focusEl('#resultsTools', 'right');
+  }
+  function navStatus(ok, text) { return h('div', { class: 'nav-status ' + (ok ? 'ok' : 'wait'), text: text }); }
+  function navList(keys) { return h('ol', { class: 'nav-todo' }, keys.map(function (k) { return h('li', { text: t(k) }); })); }
+  function navPickAnalysis(id) {
+    var def = P.analysisById(id), sk = P.guide.sampleFor(id), cur = sampleKeyOf(st.ds);
+    function add() { var inst = addAnalysis(id); nav.instId = inst.id; nav.pick = null; navGo(3); }
+    if (needsData(def) && !st.ds) {
+      if (sk) { loadSample(sk).then(function () { if (nav && st.ds) add(); }); return; }
+      toast(t('nav.needData'), 'error'); navGo(0); return;
+    }
+    if (needsData(def) && sk && cur && cur !== sk) { loadSample(sk).then(function () { if (nav) add(); }); return; }
+    add();
+  }
+
+  var NAV_VIEW = {
+    data: function (body) {
+      append(body, [h('p', { text: t('nav.data.intro') }),
+        st.ds ? navStatus(true, t('nav.data.ok', { name: st.ds.name, r: st.ds.rows.length, c: st.ds.vars.length })) : (nav.noData ? navStatus(true, t('nav.data.noData')) : navStatus(false, t('nav.data.none'))),
+        h('h4', { text: t('nav.todo') }), navList(['nav.data.t1', 'nav.data.t2', 'nav.data.t3']),
+        h('div', { class: 'nav-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: pickFile }, icon('import'), h('span', { text: t('nav.data.import') }))),
+        h('h4', { text: t('nav.data.samples') }),
+        h('div', { class: 'nav-options' }, Object.keys(P.samples).map(function (k) {
+          return h('button', { type: 'button', class: 'nav-opt' + (sampleKeyOf(st.ds) === k ? ' on' : ''), onclick: function () { nav.noData = false; loadSample(k).then(function () { if (nav && st.ds) navGo(1); }); } },
+            h('strong', { text: sampleName(k) }), h('span', { text: t('nav.sample.' + k) }));
+        })),
+        h('div', { class: 'nav-actions' }, h('button', { type: 'button', class: 'btn', onclick: function () { nav.noData = true; navGo(2); } }, h('span', { text: t('nav.data.calc') })))]);
+      return !!st.ds || nav.noData;
+    },
+    vars: function (body) {
+      if (!st.ds) { append(body, [h('p', { text: t('nav.vars.none') })]); return true; }
+      var n = { continuous: 0, nominal: 0, ordinal: 0 };
+      st.ds.vars.forEach(function (v) { n[v.type] = (n[v.type] || 0) + 1; });
+      append(body, [h('p', { text: t('nav.vars.intro') }),
+        h('div', { class: 'nav-types' }, ['continuous', 'nominal', 'ordinal'].map(function (ty) {
+          return h('div', { class: 'nav-type' }, h('div', { class: 'nav-type-head' }, typeBadge(ty), h('strong', { text: t('type.' + ty) }), h('span', { class: 'muted', text: t('nav.vars.count', { n: n[ty] || 0 }) })), h('p', { text: t('nav.vars.' + ty) }));
+        })),
+        h('h4', { text: t('nav.todo') }), navList(['nav.vars.t1', 'nav.vars.t2', 'nav.vars.t3']),
+        h('div', { class: 'nav-varlist' }, st.ds.vars.map(function (v, j) {
+          return h('button', { type: 'button', class: 'nav-var', onclick: function () { openVarModal(j); } }, typeBadge(v.type), h('span', { text: v.name }), h('small', { text: t('type.' + v.type) }));
+        })),
+        h('div', { class: 'nav-actions' }, h('button', { type: 'button', class: 'btn', onclick: function () { openVarModal(); } }, icon('vars'), h('span', { text: t('rb.variables') })))]);
+      return true;
+    },
+    choose: function (body) {
+      var inst = navInst();
+      if (inst) {
+        append(body, [navStatus(true, t('nav.choose.done', { a: t(P.analysisById(inst.type).title) })),
+          h('div', { class: 'nav-actions' },
+            h('button', { type: 'button', class: 'btn', onclick: function () { openGuide(inst.type, { noUse: true }); } }, h('span', { text: t('gd.btn') })),
+            h('button', { type: 'button', class: 'btn', onclick: function () { nav.instId = null; nav.pick = null; nav.node = 'root'; nav.trail = []; navRender(); } }, h('span', { text: t('nav.choose.change') })))]);
+        return true;
+      }
+      if (nav.pick) {
+        var id = nav.pick, g = P.guide.tests[id], def = P.analysisById(id), sk = P.guide.sampleFor(id), cur = sampleKeyOf(st.ds), note = null;
+        if (needsData(def) && !st.ds) note = h('div', { class: 'warn', text: sk ? t('nav.choose.needSample') : t('nav.needData') });
+        else if (needsData(def) && sk && cur && cur !== sk) note = h('div', { class: 'warn', text: t('nav.choose.switchSample', { name: sampleName(sk) }) });
+        else if (!needsData(def)) note = h('div', { class: 'nav-status ok', text: t('nav.choose.noDataNeeded') });
+        append(body, [h('div', { class: 'nav-pick' },
+          h('div', { class: 'gd-cat', text: t(catOf(def).label) }), h('h3', { text: t(def.title) }), h('p', { text: gp(g.d) }),
+          h('h4', { text: t('gd.when') }), h('p', { text: gp(g.w) }),
+          h('h4', { text: t('gd.vars') }), h('ul', null, g.v.map(function (x) { return h('li', { text: gp(x) }); })),
+          h('h4', { text: t('gd.example') }), h('p', { class: 'nav-example', text: gp(g.e) })),
+          note,
+          h('div', { class: 'nav-actions' },
+            h('button', { type: 'button', class: 'btn primary', onclick: function () { navPickAnalysis(id); } }, h('span', { text: t('gd.use') })),
+            h('button', { type: 'button', class: 'btn', onclick: function () { openGuide(id, { noUse: true }); } }, h('span', { text: t('nav.choose.full') })),
+            h('button', { type: 'button', class: 'btn', onclick: function () { nav.pick = null; navRender(); } }, h('span', { text: t('nav.choose.other') })))]);
+        return false;
+      }
+      var node = P.guide.tree[nav.node];
+      append(body, [h('p', { text: t('nav.choose.intro') }),
+        nav.trail.length ? h('div', { class: 'nav-trail' }, nav.trail.map(function (x) { return h('span', { text: gp(x.label) }); })) : null,
+        h('h4', { class: 'nav-q', text: gp(node.q) }),
+        h('div', { class: 'nav-options' }, node.opts.map(function (o) {
+          return h('button', { type: 'button', class: 'nav-opt', onclick: function () {
+            nav.trail.push({ node: nav.node, label: o.l });
+            if (o.go) nav.node = o.go; else nav.pick = o.an;
+            navRender();
+          } }, h('strong', { text: gp(o.l) }), h('span', { text: gp(o.s) }));
+        })),
+        nav.trail.length ? h('div', { class: 'nav-actions' },
+          h('button', { type: 'button', class: 'btn', onclick: function () { var last = nav.trail.pop(); nav.node = last.node; navRender(); } }, h('span', { text: t('nav.choose.prevQ') })),
+          h('button', { type: 'button', class: 'btn', onclick: function () { nav.trail = []; nav.node = 'root'; navRender(); } }, h('span', { text: t('nav.choose.restart') }))) : null,
+        h('h4', { text: t('nav.choose.know') }),
+        (function () {
+          var sel = h('select', { class: 'inp', 'aria-label': t('nav.choose.know'), onchange: function () { if (sel.value) { nav.pick = sel.value; navRender(); } } },
+            h('option', { value: '', text: t('nav.choose.select') }),
+            P.categories.map(function (c) { return h('optgroup', { label: t(c.label) }, P.analyses.filter(function (a) { return a.cat === c.id; }).map(function (a) { return h('option', { value: a.id, text: t(a.title) }); })); }));
+          return sel;
+        })()]);
+      return false;
+    },
+    settings: function (body) {
+      var inst = navInst();
+      if (!inst) { append(body, [navStatus(false, t('nav.set.noInst'))]); return false; }
+      var def = P.analysisById(inst.type), o = inst.options, ex = P.guide.examples[inst.type], sk = P.guide.sampleFor(inst.type);
+      var canEx = ex && (!sk || sampleKeyOf(st.ds) === sk);
+      append(body, [h('p', { text: t('nav.set.intro', { a: t(def.title) }) }),
+        canEx ? h('div', { class: 'nav-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: function () {
+          Object.keys(ex).forEach(function (k) { o[k] = JSON.parse(JSON.stringify(ex[k])); });
+          runAnalysis(inst); st.selected = inst.id; renderLeft(); renderCard(inst); scheduleSave(); navRender();
+        } }, h('span', { text: t('nav.set.example') }))) : null,
+        h('h4', { text: t('nav.set.fields') }),
+        h('ul', { class: 'nav-fields' }, def.fields.filter(function (f) { return fieldVisible(f, o) && f.type !== 'check'; }).map(function (f) {
+          var v = o[f.key], filled = Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== null && String(v) !== '');
+          return h('li', { class: filled ? 'filled' : (f.required ? 'missing' : '') },
+            h('div', { class: 'nf-head' }, h('span', { class: 'nf-mark', 'aria-hidden': 'true' }), h('strong', { text: t(f.label) + (f.required ? ' *' : '') }),
+              h('small', { text: filled ? t('nav.set.filled') : (f.required ? t('nav.set.required') : t('nav.set.optional')) })),
+            h('p', { text: P.guide.tip(def.id, f) }));
+        })),
+        def.fields.some(function (f) { return f.type === 'check'; }) ? h('p', { class: 'muted', text: t('nav.set.checks') }) : null,
+        inst.error ? h('div', null, h('div', { class: 'error-box', text: inst.error }), h('p', { class: 'muted', text: t('nav.set.fix') })) :
+          inst.result ? navStatus(true, t('nav.set.ok')) : navStatus(false, t('nav.set.wait'))]);
+      return !!inst.result && !inst.error;
+    },
+    read: function (body) {
+      var inst = navInst();
+      if (!inst || !inst.result) { append(body, [navStatus(false, t('nav.set.noInst'))]); return false; }
+      var p = interpParts(inst), concl = p.conclusion.length ? p.conclusion : p.text.filter(function (x) { return x.kind === 'text'; }).slice(0, 2).map(function (x) { return x.text; });
+      append(body, [h('p', { text: t('nav.read.intro') }), navList(['nav.read.r1', 'nav.read.r2', 'nav.read.r3', 'nav.read.r4']),
+        h('h4', { text: t('nav.read.how') }), h('p', { text: gp(P.guide.tests[inst.type].r) }),
+        h('h4', { text: t('nav.read.pTitle') }), h('p', { text: t('nav.read.p') }),
+        concl.length ? h('h4', { text: t('nav.read.yours') }) : null,
+        concl.length ? h('div', { class: 'nav-quote' }, concl.map(function (c) { return h('p', { text: c }); })) : null]);
+      return true;
+    },
+    export: function (body) {
+      append(body, [h('p', { text: t('nav.exp.intro') }), navList(['nav.exp.e1', 'nav.exp.e2', 'nav.exp.e3']),
+        h('div', { class: 'nav-actions' },
+          h('button', { type: 'button', class: 'btn', onclick: exportDocx }, icon('word'), h('span', { text: t('btn.docx') })),
+          h('button', { type: 'button', class: 'btn', onclick: exportPdf }, icon('pdf'), h('span', { text: t('btn.print') })),
+          st.ds ? h('button', { type: 'button', class: 'btn', onclick: saveProject }, icon('save'), h('span', { text: t('rb.saveProject') })) : null),
+        h('h4', { text: t('nav.exp.next') }),
+        h('div', { class: 'nav-actions' }, h('button', { type: 'button', class: 'btn primary', onclick: function () { nav.instId = null; nav.pick = null; nav.node = 'root'; nav.trail = []; navGo(2); } }, h('span', { text: t('nav.exp.another') })))]);
+      return true;
+    }
+  };
+  function navRender() {
+    var root = $('navRoot'); if (!root) return;
+    var oldBody = root.querySelector('.nav-body'), keepScroll = oldBody && nav && root.getAttribute('data-step') === String(nav.step) ? oldBody.scrollTop : 0;
+    clear(root);
+    var docked = !!nav && !nav.min && window.innerWidth >= 1280;
+    document.body.classList.toggle('nav-open', !!nav && !nav.min);
+    document.body.classList.toggle('nav-docked', docked);
+    root.classList.toggle('docked', docked);
+    root.style.top = docked ? Math.round($('main').getBoundingClientRect().top) + 'px' : '';
+    if (!nav) { root.removeAttribute('data-step'); return; }
+    root.setAttribute('data-step', String(nav.step));
+    var key = NAV_STEPS[nav.step], n = NAV_STEPS.length, last = nav.step === n - 1;
+    var head = h('div', { class: 'nav-head' },
+      h('div', { class: 'nav-title' }, h('strong', { text: t('nav.title') }), h('span', { text: t('nav.stepOf', { i: nav.step + 1, n: n }) + ': ' + t('nav.s.' + key) })),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': nav.min ? t('nav.expand') : t('nav.min'), title: nav.min ? t('nav.expand') : t('nav.min'), onclick: function () { nav.min = !nav.min; navRender(); } }, icon(nav.min ? 'restore' : 'minus')),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('nav.close'), title: t('nav.close'), onclick: closeNavigator }, icon('close')));
+    var panel = h('aside', { class: 'nav-panel' + (nav.min ? ' min' : ''), role: 'complementary', 'aria-label': t('nav.title') }, head);
+    if (!nav.min) {
+      var body = h('div', { class: 'nav-body' });
+      body.appendChild(h('h3', { class: 'nav-step-title', text: t('nav.' + key + '.t') }));
+      var ok = NAV_VIEW[key](body);
+      panel.appendChild(h('ol', { class: 'nav-steps' }, NAV_STEPS.map(function (s, i) {
+        return h('li', { class: (i < nav.step ? 'done' : '') + (i === nav.step ? ' cur' : '') },
+          h('button', { type: 'button', disabled: i > nav.step, onclick: function () { navGo(i); } }, h('b', { text: String(i + 1) }), h('span', { text: t('nav.s.' + s) })));
+      })));
+      panel.appendChild(body);
+      panel.appendChild(h('div', { class: 'nav-foot' },
+        nav.step ? h('button', { type: 'button', class: 'btn', onclick: function () { navGo(nav.step - 1); } }, h('span', { text: t('nav.back') })) : null,
+        h('button', { type: 'button', class: 'btn', onclick: navFocus }, h('span', { text: t('nav.show') })),
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'btn primary', disabled: !ok, onclick: function () { if (last) closeNavigator(); else navGo(nav.step + 1); } }, h('span', { text: last ? t('nav.finish') : t('nav.next') }))));
+      if (!ok && !last) panel.appendChild(h('div', { class: 'nav-hint', text: t('nav.hint.' + key) }));
+      if (keepScroll) setTimeout(function () { var b = root.querySelector('.nav-body'); if (b) b.scrollTop = keepScroll; }, 0);
+    }
+    root.appendChild(panel);
+  }
 
   // ------------------------------------------------------------------
   // Render all & boot
   // ------------------------------------------------------------------
-  function renderAll() { renderRibbon(); renderLeft(); renderResults(); }
+  function renderAll() { renderRibbon(); renderLeft(); renderResults(); navRender(); }
 
   function initStatic() {
     document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { st.tab = b.getAttribute('data-tab'); renderRibbon(); }); });
@@ -1117,11 +1500,14 @@
     $('htmlBtn').addEventListener('click', exportHtml);
     $('docxBtn').addEventListener('click', exportDocx);
     $('helpBtn').addEventListener('click', function () { startTour('main'); });
+    $('navBtn').addEventListener('click', function () { if (nav) closeNavigator(); else openNavigator(); });
+    $('paneSwitch').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { setPane(b.getAttribute('data-pane')); }); });
+    initTips(); setPane('left');
     $('copyAllBtn').addEventListener('click', copyResultsRich);
     $('clearBtn').addEventListener('click', function () {
       confirmBox(t('btn.clearAll'), t('msg.confirmClear'), t('btn.clearAll'), true).then(function (ok) { if (ok) { st.analyses = []; st.selected = null; renderAll(); scheduleSave(); } });
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (tourState) endTour(true); closeMenu(); closeModal(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (tourState) endTour(true); closeMenu(); closeModal(); hideTip(); } });
     // drag & drop import
     var main = $('main');
     main.addEventListener('dragover', function (e) { e.preventDefault(); main.classList.add('drop'); });
@@ -1159,7 +1545,8 @@
   }
 
   P.app = { state: st, boot: boot, addAnalysis: addAnalysis, openDataset: openDataset, importFile: importFile, buildDocx: buildDocx, reportModel: reportModel,
-    reportHtml: reportHtml, startTour: startTour, endTour: endTour, openChartEditor: openChartEditor, rerender: function () { renderAll(); } };
+    reportHtml: reportHtml, startTour: startTour, endTour: endTour, openChartEditor: openChartEditor, rerender: function () { renderAll(); },
+    openNavigator: openNavigator, closeNavigator: closeNavigator, openGuide: openGuide, openLibrary: openLibrary, loadSample: loadSample, setPane: setPane, nav: function () { return nav; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(PJS);
 </script>

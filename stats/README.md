@@ -29,6 +29,10 @@ Primajana Stats adalah aplikasi web statistik, mirip jamovi/SPSS. Antarmukanya t
 | Ekonomi kesehatan | CEA/CUA (ICER, dominasi, NMB, bidang CE, CEAC) · Pohon keputusan + tornado · Model Markov kohort · Costing (ABC, unit cost) · Perbandingan biaya per pasien (bootstrap) · Analisis dampak anggaran |
 
 Fitur lain:
+- **Mode Navigator:** panduan langkah demi langkah dari menyiapkan data, mengenali variabel, memilih uji lewat pertanyaan sederhana, mengisi pengaturan, membaca hasil, sampai mengunduh Word/PDF. Data contoh bisa dibuka dengan satu klik.
+- **Pustaka uji:** penjelasan setiap uji (apa itu, kapan dipakai, syarat variabel dan skala data, asumsi, contoh sederhana, contoh pertanyaan penelitian, cara membaca hasil).
+- **Tooltip** di setiap isian dan tombol.
+- **Tampilan ponsel:** panel Data dan Hasil bergantian, menu analisis tampil sebagai lembar bawah.
 - Impor **CSV** (pemisah koma, titik koma, atau tab; desimal koma Indonesia dikenali otomatis) dan **Excel** (.xlsx/.xls/.ods).
 - Tipe variabel numerik, nominal, dan ordinal, beserta pengaturan urutan kategori (kategori pertama menjadi referensi).
 - Hasil langsung diperbarui setiap kali opsi diubah, seperti di jamovi. Analisis tersimpan per dataset dan dimuat ulang saat dataset dibuka lagi.
@@ -63,7 +67,9 @@ src/                 ← kode yang di-push ke Apps Script (rootDir clasp)
   Analyses2.html     definisi analisis lanjutan
   Charts.html        grafik SVG tanpa dependensi
   I18n.html          terjemahan Indonesia & English
-  I18n2.html         terjemahan untuk analisis lanjutan
+  I18n2.html         terjemahan untuk analisis lanjutan, tooltip, dan Navigator
+  Guide.html         penjelasan setiap uji, tooltip isian, pohon keputusan Navigator
+  Samples.html       salinan data contoh (dibuat otomatis oleh web/build-samples.js)
   Import.html        pembaca CSV / Excel
   Docx.html          pembuat dokumen Word (.docx) tanpa pustaka luar
   Api.html           pembungkus google.script.run

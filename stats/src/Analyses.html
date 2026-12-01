@@ -1,6 +1,6 @@
 <script>
 /*
- * Primajana Stats — data helpers, number formatting and analysis definitions.
+ * Primajana Stats: data helpers, number formatting and analysis definitions.
  * Each analysis: { id, cat, title, fields: [...], run(ds, opts, t) -> result }.
  * A result: { title, tables: [{ title, cols, rows, notes }], charts: [...], warnings: [] }
  */
@@ -92,7 +92,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
   var F = P.fmt = {
     dec: '.',
     num: function (x, d) {
-      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '—';
+      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '.';
       if (x === Infinity) return '∞'; if (x === -Infinity) return '−∞';
       if (typeof x !== 'number') return String(x);
       d = (d === undefined) ? 3 : d;
@@ -104,19 +104,19 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       return F.dec === ',' ? s.replace('.', ',') : s;
     },
     money: function (x) {
-      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '—';
+      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '.';
       if (typeof x !== 'number' || !isFinite(x)) return F.num(x);
       var d = Math.abs(x) >= 100 ? 0 : 2, s = Math.abs(x).toFixed(d).split('.'), g = F.dec === ',' ? '.' : ',';
       s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, g);
       return (x < 0 && Number(s.join('.')) !== 0 ? '−' : '') + s[0] + (s[1] ? F.dec + s[1] : '');
     },
-    int: function (x) { return (x === null || x === undefined || isNaN(x)) ? '—' : String(Math.round(x)); },
+    int: function (x) { return (x === null || x === undefined || isNaN(x)) ? '.' : String(Math.round(x)); },
     p: function (p) {
-      if (p === null || p === undefined || isNaN(p)) return '—';
+      if (p === null || p === undefined || isNaN(p)) return '.';
       if (p < 0.001) return '< ' + F.num(0.001, 3);
       return F.num(p, 3);
     },
-    pct: function (x, d) { return (x === null || x === undefined || isNaN(x)) ? '—' : F.num(100 * x, d === undefined ? 1 : d) + '%'; },
+    pct: function (x, d) { return (x === null || x === undefined || isNaN(x)) ? '.' : F.num(100 * x, d === undefined ? 1 : d) + '%'; },
     ci: function (lo, hi, d) { return F.num(lo, d) + ' – ' + F.num(hi, d); },
     cell: function (v, fmt) {
       if (v === null || v === undefined) return '';
@@ -313,7 +313,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
           if (sa) aRows.push({ v: v, test: 'Shapiro-Wilk (' + sp.levels[li[0]] + ')', stat: sa.w, p: sa.p });
           if (sb) aRows.push({ v: v, test: 'Shapiro-Wilk (' + sp.levels[li[1]] + ')', stat: sb.w, p: sb.p });
         }
-        if (o.box) res.charts.push({ type: 'box', title: v + ' — ' + o.group, yLabel: v, groups: [{ name: sp.levels[li[0]], values: a }, { name: sp.levels[li[1]], values: b }] });
+        if (o.box) res.charts.push({ type: 'box', title: v + ': ' + o.group, yLabel: v, groups: [{ name: sp.levels[li[0]], values: a }, { name: sp.levels[li[1]], values: b }] });
         // interpretation
         var la = sp.levels[li[0]], lb = sp.levels[li[1]], da = S.describe(a), db = S.describe(b);
         ip.text('ip.tind.desc', { v: v, a: la, b: lb, ma: n2(da.mean), sa: n2(da.sd), na: da.n, mb: n2(db.mean), sb: n2(db.sd), nb: db.n });
@@ -431,7 +431,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       var res = { title: t('an.anova'), tables: [], charts: [], warnings: [] }, rows = [];
       var a = S.oneWayAnova(groups);
       if (o.fisher) {
-        res.tables.push({ title: t('tbl.anova') + ' — ' + o.dep, cols: [col('src', '', 'txt'), col('ss', t('col.ss')), col('df', t('col.df'), 'int'), col('ms', t('col.ms')), col('f', 'F'), col('p', 'p', 'p'), col('eta', 'η²')],
+        res.tables.push({ title: t('tbl.anova') + ': ' + o.dep, cols: [col('src', '', 'txt'), col('ss', t('col.ss')), col('df', t('col.df'), 'int'), col('ms', t('col.ms')), col('f', 'F'), col('p', 'p', 'p'), col('eta', 'η²')],
           rows: [{ src: o.group, ss: a.ssB, df: a.dfB, ms: a.msB, f: a.f, p: a.p, eta: a.etaSq }, { src: t('lbl.residuals'), ss: a.ssW, df: a.dfW, ms: a.msW }] });
       }
       if (o.welch) { var w = S.welchAnova(groups); rows.push({ test: t('lbl.welchAnova'), stat: w.f, df: F.num(w.df1, 0) + ', ' + F.num(w.df2, 2), p: w.p }); }
@@ -450,7 +450,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
         res.tables.push({ title: t('tbl.assumptions'), cols: [col('test', t('col.test'), 'txt'), col('stat', t('col.statistic')), col('df', t('col.df'), 'txt'), col('p', 'p', 'p')], rows: aRows, notes: [t('note.assumptions')] });
       }
       if (o.desc) res.tables.push({ title: t('tbl.groupDesc'), cols: descCols(t), rows: groupDescRows(levels, groups, o.dep) });
-      if (o.box) res.charts.push({ type: 'box', title: o.dep + ' — ' + o.group, yLabel: o.dep, groups: levels.map(function (l, i) { return { name: l, values: groups[i] }; }) });
+      if (o.box) res.charts.push({ type: 'box', title: o.dep + ': ' + o.group, yLabel: o.dep, groups: levels.map(function (l, i) { return { name: l, values: groups[i] }; }) });
       // interpretation
       var ip = Interp(t), lev = S.levene(groups), w2 = S.welchAnova(groups);
       ip.text('ip.anova.desc', { v: o.dep, list: levels.map(function (l, i) { return l + ' ' + n2(S.mean(groups[i])) + ' (SD ' + n2(S.sd(groups[i])) + ')'; }).join('; ') });
@@ -774,7 +774,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       var cols = [col('name', t('col.predictor'), 'txt'), col('b', 'B'), col('se', t('col.se')), col('ci', 'CI 95%', 'ci'), col('t', 't'), col('p', 'p', 'p')];
       if (o.stdBeta) cols.push(col('beta', 'β'));
       if (o.vif) cols.push(col('vif', 'VIF', 'd2'));
-      res.tables.push({ title: t('tbl.coefs') + ' — ' + o.dep, cols: cols,
+      res.tables.push({ title: t('tbl.coefs') + ': ' + o.dep, cols: cols,
         rows: m.coefs.map(function (c) { return { name: c.name, b: c.b, se: c.se, ci: [c.ciLow, c.ciHigh], t: c.t, p: c.p, beta: c.beta, vif: c.vif }; }),
         notes: dm.refs.length ? [t('note.reference', { list: dm.refs.map(function (r) { return r.f + ' = ' + r.ref; }).join('; ') })] : [] });
       if (o.residPlot) res.charts.push({ type: 'scatter', title: t('chart.resid'), xLabel: t('lbl.fitted'), yLabel: t('lbl.residuals'), points: m.fitted.map(function (f, i) { return [f, m.residuals[i]]; }), hline: 0 });
@@ -825,7 +825,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       if (ev / dm.names.length < 10) res.warnings.push(t('warn.epv', { epv: F.num(ev / (dm.names.length - 1), 1) }));
       res.tables.push({ title: t('tbl.modelFit'), cols: [col('n', t('col.n'), 'int'), col('ev', t('col.events'), 'int'), col('dev', t('col.deviance')), col('aic', 'AIC'), col('chi', 'χ² (LR)'), col('df', t('col.df'), 'int'), col('p', 'p', 'p'), col('nag', 'R² Nagelkerke'), col('cs', 'R² Cox-Snell')],
         rows: [{ n: m.n, ev: ev, dev: m.deviance, aic: m.aic, chi: m.lrChi2, df: m.df, p: m.p, nag: m.nagelkerke, cs: m.coxSnell }] });
-      res.tables.push({ title: t('tbl.coefs') + ' — P(' + o.dep + ' = ' + o.event + ')', cols: [col('name', t('col.predictor'), 'txt'), col('b', 'B'), col('se', t('col.se')), col('z', 'z (Wald)'), col('p', 'p', 'p'), col('or', 'OR'), col('ci', 'CI 95% OR', 'ci')],
+      res.tables.push({ title: t('tbl.coefs') + ': P(' + o.dep + ' = ' + o.event + ')', cols: [col('name', t('col.predictor'), 'txt'), col('b', 'B'), col('se', t('col.se')), col('z', 'z (Wald)'), col('p', 'p', 'p'), col('or', 'OR'), col('ci', 'CI 95% OR', 'ci')],
         rows: m.coefs.map(function (c) { return { name: c.name, b: c.b, se: c.se, z: c.z, p: c.p, or: c.or, ci: [c.orLow, c.orHigh] }; }),
         notes: dm.refs.length ? [t('note.reference', { list: dm.refs.map(function (r) { return r.f + ' = ' + r.ref; }).join('; ') })] : [] });
       if (o.hl) res.tables.push({ title: 'Hosmer-Lemeshow', cols: [col('chi', 'χ²'), col('df', t('col.df'), 'int'), col('p', 'p', 'p')], rows: [{ chi: m.hosmerLemeshow.chi2, df: m.hosmerLemeshow.df, p: m.hosmerLemeshow.p }], notes: [t('note.hl')] });

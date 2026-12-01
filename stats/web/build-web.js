@@ -8,6 +8,7 @@ const SRC = path.join(ROOT, 'src');
 const version = require(path.join(ROOT, 'package.json')).version;
 
 function build() {
+  require('./build-samples').build();
 let html = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');
 if (/<\?(?!!=\s*include)/.test(html)) throw new Error('Unsupported template tag in Index.html');
 html = html.replace(/<\?!=\s*include\('([A-Za-z0-9_]+)'\);?\s*\?>/g, (m, name) => fs.readFileSync(path.join(SRC, name + '.html'), 'utf8'));

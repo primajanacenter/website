@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadHtmlScripts } = require('./load');
 
-const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'Charts.html', 'Import.html']);
+const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'Guide.html', 'Samples.html', 'Charts.html', 'Import.html']);
 const P = ctx.PJS;
 const plain = x => JSON.parse(JSON.stringify(x)); // objects from the vm context have a different prototype
 const SRC = path.join(__dirname, '..', 'src');
@@ -15,7 +15,7 @@ function usedKeys() {
   const src = ['App.html', 'Analyses.html', 'Analyses2.html', 'Charts.html', 'Index.html', 'Import.html'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([a-zA-Z0-9_.]+)'/g)) keys.add(m[1]);
   for (const m of src.matchAll(/data-i18n(?:-title)?="([^"]+)"/g)) keys.add(m[1]);
-  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct|ip|w|mag|str|auc|dir|lr|q|ed|tour|out|hint|kmo)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
+  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct|ip|w|mag|str|auc|dir|lr|q|ed|tour|out|hint|kmo|rbtip|cattip|tip|pane|gd|nav)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
   P.analyses.forEach(a => {
     keys.add(a.title); keys.add('help.' + a.id);
     a.fields.forEach(f => { keys.add(f.label); if (f.hint) keys.add(f.hint); (f.options || []).forEach(o => { if (/^lbl\./.test(o[1])) keys.add(o[1]); }); });
@@ -28,6 +28,12 @@ function usedKeys() {
   ['prob', 'cost', 'effect'].forEach(k => keys.add('lbl.tor.' + k));
   ['twoMeans', 'pairedMeans', 'twoProps', 'caseControl', 'oneProp', 'oneMean', 'correlation', 'survival', 'powerMeans', 'powerProps'].forEach(k => { keys.add('lbl.ss.' + k); keys.add('note.ss.' + k); });
   Object.keys(P.charts.defaults || {}).forEach(k => keys.add('ed.el.' + k));
+  P.charts.palettes.forEach(k => keys.add('ed.pal.' + k));
+  P.categories.forEach(c => keys.add('cattip.' + c.id));
+  ['what', 'when', 'vars', 'assume', 'example', 'question', 'read'].forEach(k => keys.add('gd.' + k));
+  ['data', 'vars', 'choose', 'settings', 'read', 'export'].forEach(k => { keys.add('nav.s.' + k); keys.add('nav.' + k + '.t'); if (k !== 'export') keys.add('nav.hint.' + k); });
+  ['continuous', 'nominal', 'ordinal'].forEach(k => keys.add('nav.vars.' + k));
+  Object.keys(P.samples).forEach(k => keys.add('nav.sample.' + k));
   // tour steps reference a base key; the texts live in <key>.t and <key>.d
   [...keys].filter(k => /^tour\.[mr]\.[a-zA-Z]+$/.test(k)).forEach(k => { keys.delete(k); keys.add(k + '.t'); keys.add(k + '.d'); });
   return [...keys].filter(k => !k.endsWith('.'));
@@ -39,6 +45,55 @@ test('every translation key exists in Indonesian and English', () => {
   assert.deepStrictEqual(missing, [], 'missing keys: ' + missing.join(', '));
   const onlyId = Object.keys(id).filter(k => !(k in en)), onlyEn = Object.keys(en).filter(k => !(k in id));
   assert.deepStrictEqual(onlyId.concat(onlyEn), [], 'keys not in both languages');
+});
+
+test('every analysis has a complete guide in both languages, tooltips for every field, and a navigator path', () => {
+  const pair = x => Array.isArray(x) && x.length === 2 && x.every(v => typeof v === 'string' && v.trim().length > 10);
+  const reached = new Set();
+  Object.values(P.guide.tree).forEach(n => n.opts.forEach(o => { if (o.an) reached.add(o.an); if (o.go) assert.ok(P.guide.tree[o.go], 'missing node ' + o.go); assert.ok([o.l, o.s].every(x => Array.isArray(x) && x.length === 2 && x.every(v => typeof v === 'string' && v.trim().length > 1)), 'navigator option text'); }));
+  for (const a of P.analyses) {
+    const g = P.guide.tests[a.id];
+    assert.ok(g, 'no guide for ' + a.id);
+    ['d', 'w', 'e', 'q', 'r'].forEach(k => assert.ok(pair(g[k]), a.id + '.' + k));
+    ['a', 'v'].forEach(k => assert.ok(Array.isArray(g[k]) && g[k].length && g[k].every(pair), a.id + '.' + k));
+    assert.ok(reached.has(a.id), 'navigator never suggests ' + a.id);
+    for (const f of a.fields) {
+      for (const lang of ['id', 'en']) {
+        P.i18n.setLang(lang);
+        const tip = P.guide.tip(a.id, f);
+        assert.ok(tip && tip.length > 10, `tooltip missing for ${a.id}.${f.key}`);
+      }
+      const specific = P.guide.tips[a.id + '.' + f.key] || P.guide.tips[f.key];
+      assert.ok(specific, `no specific tooltip for ${a.id}.${f.key}`);
+    }
+  }
+  P.i18n.setLang('id');
+  const all = JSON.stringify(P.guide) + JSON.stringify(P.i18n.dict);
+  assert.ok(!/[→←⇒▾…—]/.test(all), 'arrows, ellipses or em dashes in user-facing text');
+});
+
+test('navigator example settings run on the embedded sample data', () => {
+  P.i18n.setLang('id'); P.fmt.dec = ',';
+  for (const [id, ex] of Object.entries(P.guide.examples)) {
+    const key = P.guide.sampleFor(id), s = P.samples[key];
+    assert.ok(s, 'no sample for ' + id);
+    const ds = P.importer.fromMatrix(P.importer.parseCSV(s.csv).rows, true);
+    ds.vars.forEach(v => { if (s.types[v.name]) v.type = s.types[v.name]; });
+    const def = P.analysisById(id), o = {};
+    def.fields.forEach(f => { o[f.key] = f.def !== undefined ? f.def : (f.type === 'vars' ? [] : f.type === 'check' ? false : ''); });
+    Object.assign(o, JSON.parse(JSON.stringify(ex)));
+    // every variable named in the example exists and matches the field's type filter
+    def.fields.forEach(f => {
+      const vals = f.type === 'var' ? [o[f.key]].filter(Boolean) : f.type === 'vars' ? o[f.key] : [];
+      vals.forEach(n => {
+        const v = ds.vars.find(x => x.name === n); assert.ok(v, `${id}: ${n} not in sample ${key}`);
+        if (f.filter === 'continuous') assert.strictEqual(v.type, 'continuous', `${id}: ${n} should be numeric`);
+        if (f.filter === 'factor') assert.notStrictEqual(v.type, 'continuous', `${id}: ${n} should be categorical`);
+      });
+    });
+    const res = def.run(ds, o, P.i18n.t);
+    assert.ok(res.tables.length && res.interp.length, id);
+  }
 });
 
 test('CSV parser: quotes, semicolons, decimal commas, BOM', () => {
