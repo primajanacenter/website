@@ -48,6 +48,11 @@
     epi: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     corr: '<svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="1.6" fill="currentColor"/><circle cx="10" cy="13" r="1.6" fill="currentColor"/><circle cx="14" cy="11" r="1.6" fill="currentColor"/><circle cx="18" cy="6" r="1.6" fill="currentColor"/><path d="M4 19L20 5" stroke="currentColor" stroke-width="1.5"/></svg>',
     surv: '<svg viewBox="0 0 24 24"><path d="M3 5h5v4h4v4h5v6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    glm: '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 17c4-1 7-4 13-11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="12" r="1.4" fill="currentColor"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/></svg>',
+    sample: '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.5-3 2.5-5 5-5s4.5 2 5 5M11 19c.5-3 2.5-5 5-5s4.5 2 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    multi: '<svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="17" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    health: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 11h2l1-2 2 4 1-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    econ: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9v.01M18 15v.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
     print: '<svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     copy: '<svg viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -488,7 +493,7 @@
     var o = {};
     def.fields.forEach(function (f) {
       if (f.type === 'check') o[f.key] = f.def;
-      else if (f.type === 'number') o[f.key] = f.def === undefined ? '' : String(f.def);
+      else if (f.type === 'number' || f.type === 'text') o[f.key] = f.def === undefined ? '' : String(f.def);
       else if (f.type === 'select') o[f.key] = f.def;
       else if (f.type === 'vars') o[f.key] = [];
       else o[f.key] = '';
@@ -510,7 +515,7 @@
       return true;
     }).map(function (v) { return v.name; });
   }
-  function fieldVisible(f, o) { return !f.showIf || o[f.showIf.field] === f.showIf.eq; }
+  function fieldVisible(f, o) { if (!f.showIf) return true; var v = o[f.showIf.field]; return f.showIf.in ? f.showIf.in.indexOf(v) >= 0 : v === f.showIf.eq; }
 
   function runAnalysis(inst) {
     var def = P.analysisById(inst.type), ds = currentDs(), o = inst.options, names = ds.vars.map(function (v) { return v.name; });
@@ -606,6 +611,12 @@
         } else if (f.type === 'number') {
           ctl = h('input', { type: 'text', inputmode: 'decimal', class: 'inp num', value: o[f.key], oninput: function () { o[f.key] = ctl.value; clearTimeout(ctl._t); ctl._t = setTimeout(rerun, 350); } });
           form.appendChild(h('label', { class: 'field' + (f.showIf ? ' sub' : '') }, h('span', { text: label }), ctl));
+        } else if (f.type === 'text') {
+          ctl = f.rows === 1 ? h('input', { type: 'text', class: 'inp', spellcheck: 'false', oninput: function () { o[f.key] = ctl.value; clearTimeout(ctl._t); ctl._t = setTimeout(rerun, 600); } })
+            : h('textarea', { class: 'inp mono', rows: String(f.rows || 8), spellcheck: 'false', oninput: function () { o[f.key] = ctl.value; clearTimeout(ctl._t); ctl._t = setTimeout(rerun, 600); } });
+          ctl.value = o[f.key];
+          form.appendChild(h('label', { class: 'field' + (f.showIf ? ' sub' : '') }, h('span', { text: label }), f.hint ? h('small', { class: 'muted', text: t(f.hint) }) : null, ctl,
+            f.example ? h('button', { class: 'link-small', text: t('opt.useExample'), onclick: function (e) { e.preventDefault(); o[f.key] = f.def; ctl.value = f.def; rerun(); } }) : null));
         } else if (f.type === 'select') {
           ctl = h('select', { class: 'inp', onchange: function () { o[f.key] = ctl.value; draw(); rerun(); } },
             f.options.map(function (op) { return h('option', { value: op[0], text: /^lbl\./.test(op[1]) ? t(op[1]) : op[1] }); }));

@@ -21,7 +21,12 @@ Primajana Stats adalah aplikasi web statistik, mirip jamovi/SPSS. Antarmukanya t
 | Uji beda | Uji t independen (Student & Welch, Levene, d Cohen) · Mann-Whitney U · Uji t berpasangan · Wilcoxon · Uji t satu sampel · ANOVA satu arah, Welch ANOVA, Kruskal-Wallis, post hoc Bonferroni/Holm · Chi-square, Yates, Fisher, Cramér's V |
 | Epidemiologi & diagnostik | Tabel 2×2: OR, RR/PR, RD, NNT/NNH, fraksi atribut (desain kohort, kasus-kontrol, potong lintang) · Uji diagnostik: sensitivitas, spesifisitas, PPV, NPV, LR+/LR−, Youden, PPV/NPV menurut prevalensi · Kurva ROC (AUC DeLong, titik potong Youden) |
 | Korelasi & regresi | Pearson & Spearman · Regresi linear berganda (β, VIF, plot residual) · Regresi logistik biner (OR yang disesuaikan, Nagelkerke, Hosmer-Lemeshow, tabel klasifikasi) |
-| Survival | Kaplan-Meier (median survival + IK), uji log-rank, kurva survival |
+| Regresi & ANOVA lanjutan | ANOVA faktorial / ANCOVA (JK tipe III, interaksi, rerata marginal, Levene) · ANOVA pengukuran berulang (Mauchly, Greenhouse-Geisser, Huynh-Feldt, post hoc, Friedman) · Regresi Poisson (IRR, offset) · Binomial negatif · Logistik ordinal · Logistik multinomial |
+| Survival | Kaplan-Meier (median survival + IK), uji log-rank, kurva survival · Regresi Cox (HR, Efron, C-index) · Tabel kehidupan aktuarial |
+| Besar sampel & power | Beda dua rerata, berpasangan, dua proporsi, kasus-kontrol, estimasi proporsi/rerata (koreksi populasi, design effect), korelasi, survival (Schoenfeld), power, kurva power |
+| Multivariat & prediktif | Analisis faktor/PCA (KMO, Bartlett, varimax, scree) · K-means · Analisis diskriminan · Mediasi (bootstrap, Sobel) · Model prediksi risiko klinis (AUC, kalibrasi, koreksi optimisme bootstrap, skor poin) |
+| Pemodelan kesehatan | Mantel-Haenszel (Breslow-Day) · Insidensi per orang-waktu (IRR eksak) · Standardisasi langsung (Fay-Feuer) & SMR · Model SIR/SEIR (vaksinasi, intervensi) · R0 dari laju pertumbuhan · Tabel kehidupan & harapan hidup · DALY (YLL + YLD) |
+| Ekonomi kesehatan | CEA/CUA (ICER, dominasi, NMB, bidang CE, CEAC) · Pohon keputusan + tornado · Model Markov kohort · Costing (ABC, unit cost) · Perbandingan biaya per pasien (bootstrap) · Analisis dampak anggaran |
 
 Fitur lain:
 - Impor **CSV** (pemisah koma, titik koma, atau tab; desimal koma Indonesia dikenali otomatis) dan **Excel** (.xlsx/.xls/.ods).
@@ -37,7 +42,7 @@ Fitur lain:
 
 ## Akurasi
 
-Semua perhitungan diuji otomatis terhadap **scipy, statsmodels, lifelines, dan scikit-learn** (`test/stats.test.js`). Algoritmanya mengikuti standar yang sama dengan R/SPSS:
+Semua perhitungan diuji otomatis terhadap **scipy, statsmodels, lifelines, scikit-learn, pingouin, dan factor_analyzer** (`test/stats.test.js`, `test/stats-adv.test.js`). Algoritmanya mengikuti standar yang sama dengan R/SPSS:
 - Shapiro-Wilk: Royston AS R94
 - Mann-Whitney dan Wilcoxon: eksak bila n < 50 tanpa *ties*, selain itu pendekatan normal dengan koreksi kontinuitas
 - AUC: metode DeLong
@@ -52,10 +57,13 @@ src/                 ← kode yang di-push ke Apps Script (rootDir clasp)
   Db.js              "database" Google Spreadsheet
   Index.html         kerangka halaman
   Styles.html        CSS
-  StatsCore.html     mesin statistik (JavaScript murni)
-  Analyses.html      definisi analisis, opsi, dan tabel hasil
+  StatsCore.html     mesin statistik dasar (JavaScript murni)
+  StatsAdv.html      mesin statistik lanjutan (GLM, Cox, multivariat, epidemiologi, ekonomi kesehatan)
+  Analyses.html      definisi analisis dasar, opsi, dan tabel hasil
+  Analyses2.html     definisi analisis lanjutan
   Charts.html        grafik SVG tanpa dependensi
   I18n.html          terjemahan Indonesia & English
+  I18n2.html         terjemahan untuk analisis lanjutan
   Import.html        pembaca CSV / Excel
   Docx.html          pembuat dokumen Word (.docx) tanpa pustaka luar
   Api.html           pembungkus google.script.run
@@ -120,6 +128,11 @@ Primajana Stats is a statistics web app for health research, similar to jamovi/S
 - Pearson/Spearman correlation
 - Linear and binary logistic regression
 - Kaplan-Meier survival with the log-rank test
+- Factorial ANOVA/ANCOVA, repeated-measures ANOVA, Poisson, negative binomial, ordinal and multinomial regression
+- Cox regression, actuarial life tables, sample size & power
+- PCA/factor analysis, K-means, discriminant analysis, mediation, clinical prediction models
+- Mantel-Haenszel, person-time rates, standardisation/SMR, SIR/SEIR, R0, life expectancy, DALY
+- Cost-effectiveness (ICER, CE plane, CEAC), decision trees, Markov models, costing, budget impact
 
 All results are verified against scipy/statsmodels/lifelines in the automated tests.
 

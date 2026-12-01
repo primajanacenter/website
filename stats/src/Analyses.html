@@ -103,6 +103,13 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       s = s.replace('-', '−');
       return F.dec === ',' ? s.replace('.', ',') : s;
     },
+    money: function (x) {
+      if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return '—';
+      if (typeof x !== 'number' || !isFinite(x)) return F.num(x);
+      var d = Math.abs(x) >= 100 ? 0 : 2, s = Math.abs(x).toFixed(d).split('.'), g = F.dec === ',' ? '.' : ',';
+      s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, g);
+      return (x < 0 && Number(s.join('.')) !== 0 ? '−' : '') + s[0] + (s[1] ? F.dec + s[1] : '');
+    },
     int: function (x) { return (x === null || x === undefined || isNaN(x)) ? '—' : String(Math.round(x)); },
     p: function (p) {
       if (p === null || p === undefined || isNaN(p)) return '—';
@@ -119,6 +126,8 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
         case 'pct': return F.pct(v);
         case 'd1': return F.num(v, 1);
         case 'd2': return F.num(v, 2);
+        case 'money': return F.money(v);
+        case 'cimoney': return Array.isArray(v) ? F.money(v[0]) + ' – ' + F.money(v[1]) : '';
         case 'd4': return F.num(v, 4);
         case 'ci': return Array.isArray(v) ? F.ci(v[0], v[1]) : '';
         case 'ci2': return Array.isArray(v) ? F.ci(v[0], v[1], 2) : '';
@@ -902,6 +911,10 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
   });
 
   P.analyses = A;
+  // helpers shared with Analyses2.html
+  P.ahelp = { fVar: fVar, fVars: fVars, fLevel: fLevel, fCheck: fCheck, fNum: fNum, fSelect: fSelect, withIf: withIf, need: need, col: col, Interp: Interp,
+    n2: n2, n3: n3, pTxt: pTxt, apaP: apaP, lz: lz, ciB: ciB, magD: magD, magEta: magEta, magV: magV, mag: mag, strength: strength, aucCat: aucCat, design: design,
+    splitBy: splitBy, levelsOf: levelsOf, complete: complete, numsAt: numsAt, strsAt: strsAt, toNum: toNum, isMissing: isMissing, rawCol: rawCol, varInfo: varInfo, ALPHA: ALPHA };
   P.analysisById = function (id) { for (var i = 0; i < A.length; i++) if (A[i].id === id) return A[i]; return null; };
   P.categories = [
     { id: 'desc', label: 'cat.desc' }, { id: 'compare', label: 'cat.compare' }, { id: 'epi', label: 'cat.epi' },

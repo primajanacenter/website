@@ -5,25 +5,29 @@ const fs = require('fs');
 const path = require('path');
 const { loadHtmlScripts } = require('./load');
 
-const ctx = loadHtmlScripts(['StatsCore.html', 'Analyses.html', 'I18n.html', 'Charts.html', 'Import.html']);
+const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'Charts.html', 'Import.html']);
 const P = ctx.PJS;
 const plain = x => JSON.parse(JSON.stringify(x)); // objects from the vm context have a different prototype
 const SRC = path.join(__dirname, '..', 'src');
 
 function usedKeys() {
   const keys = new Set();
-  const src = ['App.html', 'Analyses.html', 'Charts.html', 'Index.html', 'Import.html'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+  const src = ['App.html', 'Analyses.html', 'Analyses2.html', 'Charts.html', 'Index.html', 'Import.html'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([a-zA-Z0-9_.]+)'/g)) keys.add(m[1]);
   for (const m of src.matchAll(/data-i18n(?:-title)?="([^"]+)"/g)) keys.add(m[1]);
-  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct|ip|w|mag|str|auc|dir|lr|q|ed|tour|out)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
+  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct|ip|w|mag|str|auc|dir|lr|q|ed|tour|out|hint|kmo)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
   P.analyses.forEach(a => {
     keys.add(a.title); keys.add('help.' + a.id);
-    a.fields.forEach(f => { keys.add(f.label); (f.options || []).forEach(o => { if (/^lbl\./.test(o[1])) keys.add(o[1]); }); });
+    a.fields.forEach(f => { keys.add(f.label); if (f.hint) keys.add(f.hint); (f.options || []).forEach(o => { if (/^lbl\./.test(o[1])) keys.add(o[1]); }); });
   });
   P.categories.forEach(c => keys.add(c.label));
   ['continuous', 'factor', 'any'].forEach(f => keys.add('filter.' + f));
   ['continuous', 'nominal', 'ordinal'].forEach(f => keys.add('type.' + f));
   ['cohort', 'casecontrol', 'cross'].forEach(d => keys.add('note.design.' + d));
+  ['reference', 'frontier', 'dominated', 'extended'].forEach(k => keys.add('lbl.cea.' + k));
+  ['prob', 'cost', 'effect'].forEach(k => keys.add('lbl.tor.' + k));
+  ['twoMeans', 'pairedMeans', 'twoProps', 'caseControl', 'oneProp', 'oneMean', 'correlation', 'survival', 'powerMeans', 'powerProps'].forEach(k => { keys.add('lbl.ss.' + k); keys.add('note.ss.' + k); });
+  Object.keys(P.charts.defaults || {}).forEach(k => keys.add('ed.el.' + k));
   // tour steps reference a base key; the texts live in <key>.t and <key>.d
   [...keys].filter(k => /^tour\.[mr]\.[a-zA-Z]+$/.test(k)).forEach(k => { keys.delete(k); keys.add(k + '.t'); keys.add(k + '.d'); });
   return [...keys].filter(k => !k.endsWith('.'));
@@ -52,8 +56,8 @@ test('CSV parser: quotes, semicolons, decimal commas, BOM', () => {
   assert.deepStrictEqual(plain(q.rows[2]), ['multi\nline', '3']);
 });
 
-function sampleDataset() {
-  const text = fs.readFileSync(path.join(__dirname, '..', 'contoh-data', 'contoh_hipertensi_dm.csv'), 'utf8');
+function sampleDataset(file) {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'contoh-data', file || 'contoh_hipertensi_dm.csv'), 'utf8');
   const ds = P.importer.fromMatrix(P.importer.parseCSV(text).rows, true);
   ds.vars.forEach(v => { if (v.name === 'id') v.type = 'nominal'; });
   return ds;
@@ -75,20 +79,67 @@ const SCENARIOS = {
   correlation: { vars: ['usia', 'imt', 'gula_darah'], pearson: true, spearman: true, ci: true, scatter: true },
   linreg: { dep: 'sistolik_awal', covs: ['usia', 'imt'], facs: ['merokok', 'pendidikan'], stdBeta: true, vif: true, residPlot: true },
   logreg: { dep: 'diabetes', event: 'Ya', covs: ['usia', 'imt'], facs: ['jenis_kelamin'], hl: true, classTable: true },
-  km: { time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', group: 'diabetes', table: true, logrank: true, plot: true, ciPlot: true }
+  km: { time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', group: 'diabetes', table: true, logrank: true, plot: true, ciPlot: true },
+  // phase 2 — contoh_lanjutan.csv (L), population (U), DALY, costing, daily cases
+  anovaFact: { _ds: 'L', dep: 'kepatuhan', factors: ['kelompok', 'jenis_kelamin'], covs: ['umur'], interactions: true, emm: true, levene: true, plot: true },
+  anovaFact_noCov: { _type: 'anovaFact', _ds: 'L', dep: 'td_bulan6', factors: ['wilayah'], covs: [], interactions: true, emm: true, levene: true, plot: true },
+  rmAnova: { _ds: 'L', vars: ['td_bulan0', 'td_bulan3', 'td_bulan6'], posthoc: 'holm', friedman: true, plot: true },
+  poisson: { _ds: 'L', dep: 'kunjungan', covs: ['umur'], facs: ['merokok', 'kelompok'], offset: 'lama_ikut_tahun', forest: true },
+  negbin: { _ds: 'L', dep: 'kunjungan', covs: ['umur'], facs: ['merokok', 'kelompok'], offset: 'lama_ikut_tahun', forest: true },
+  ordinal: { _ds: 'L', dep: 'kepuasan', covs: ['umur'], facs: ['kelompok'], forest: true },
+  multinom: { _ds: 'L', dep: 'fasilitas', refLevel: 'Puskesmas', covs: ['umur'], facs: ['jenis_kelamin'] },
+  cox: { _ds: 'L', time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', covs: ['umur'], facs: ['merokok', 'kelompok'], forest: true },
+  lifeTable: { _ds: 'L', time: 'waktu_bulan', event: 'meninggal', eventLevel: '1', group: 'kelompok', width: '', plot: true },
+  sampleSize: { _ds: null, type: 'twoMeans', diff: '5', sd: '10', ratio: '1', alpha: '5', power: '80', dropout: '10', plot: true },
+  ss_paired: { _type: 'sampleSize', _ds: null, type: 'pairedMeans', diff: '3', sd: '8', alpha: '5', power: '90', dropout: '10', plot: true },
+  ss_props: { _type: 'sampleSize', _ds: null, type: 'twoProps', p1: '30', p2: '15', ratio: '1', alpha: '5', power: '80', dropout: '10', plot: true },
+  ss_cc: { _type: 'sampleSize', _ds: null, type: 'caseControl', p0: '20', or: '2', ratio: '2', alpha: '5', power: '80', dropout: '0', plot: true },
+  ss_prop: { _type: 'sampleSize', _ds: null, type: 'oneProp', p: '50', d: '5', N: '2000', deff: '1.5', alpha: '5', dropout: '10', plot: true },
+  ss_mean: { _type: 'sampleSize', _ds: null, type: 'oneMean', sd: '12', dMean: '2', N: '', deff: '1', alpha: '5', dropout: '10', plot: true },
+  ss_corr: { _type: 'sampleSize', _ds: null, type: 'correlation', r: '0.3', alpha: '5', power: '80', dropout: '10', plot: true },
+  ss_surv: { _type: 'sampleSize', _ds: null, type: 'survival', hr: '0.7', pEvent: '40', ratio: '1', alpha: '5', power: '80', dropout: '10', plot: true },
+  ss_pm: { _type: 'sampleSize', _ds: null, type: 'powerMeans', diff: '5', sd: '10', n1: '40', n2: '40', alpha: '5', plot: true },
+  ss_pp: { _type: 'sampleSize', _ds: null, type: 'powerProps', p1: '30', p2: '15', n1: '200', n2: '200', alpha: '5', plot: true },
+  factor: { _ds: 'L', vars: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'], nFactors: '', rotate: true, suppress: true, sortLoad: true, scree: true },
+  kmeans: { _ds: 'L', vars: ['umur', 'imt', 'td_bulan0', 'kepatuhan'], k: '3', standardize: true, plot: true },
+  discrim: { _ds: 'L', group: 'fasilitas', vars: ['umur', 'imt', 'kepatuhan'], priors: 'equal' },
+  mediation: { _ds: 'L', x: 'dukungan_keluarga', m: 'kepatuhan', y: 'td_bulan6', covs: ['umur'], nBoot: '500', plot: true },
+  mh: { _ds: 'L', exposure: 'merokok', exposureLevel: 'Ya', outcome: 'stroke', outcomeLevel: 'Ya', stratum: 'wilayah', forest: true },
+  incRate: { _ds: 'L', mode: 'vars', event: 'meninggal', eventLevel: '1', ptime: 'lama_ikut_tahun', group: 'merokok', per: '1000', conf: '95', plot: true },
+  incRate_counts: { _type: 'incRate', _ds: null, mode: 'counts', counts: 'Terpapar; 30; 1200\nTidak terpapar; 20; 1500', per: '1000', conf: '95', plot: true },
+  standardize: { _ds: 'U', cases: 'kematian', pop: 'penduduk', stdPop: 'penduduk_standar', stdRate: '', group: 'wilayah', per: '100000', conf: '95', plot: true },
+  standardize_smr: { _type: 'standardize', _ds: 'U', cases: 'kasus_kanker', pop: 'penduduk', stdPop: '', stdRate: 'angka_standar_per100rb', stdRatePer: '100000', group: 'wilayah', per: '100000', conf: '95', plot: true },
+  seir: { _ds: null, model: 'SEIR', N: '100000', I0: '10', R0: '2.5', infDays: '7', latDays: '5', days: '180', vacc: '20', intDay: '40', intReduce: '30', every: '15' },
+  seir_sir: { _type: 'seir', _ds: null, model: 'SIR', N: '50000', I0: '5', R0: '1.8', infDays: '5', days: '200', vacc: '0', intDay: '', intReduce: '0', every: '20' },
+  r0: { _ds: 'K', time: 'hari', cases: 'kasus_baru', from: '1', to: '28', infDays: '7', latDays: '3', plot: true },
+  lifeExp: { _ds: 'U', age: 'umur_awal', pop: 'penduduk', deaths: 'kematian', group: 'wilayah', plot: true },
+  daly: { _ds: 'D', label: 'penyakit', deaths: 'kematian', lifeExp: 'sisa_harapan_hidup', cases: 'kasus', dw: 'bobot_disabilitas', duration: 'lama_sakit_tahun', discount: '3', population: '1500000', plot: true },
+  predModel: { _ds: 'L', dep: 'stroke', event: 'Ya', covs: ['umur', 'imt'], facs: ['merokok'], nBoot: '50', plot: true },
+  cea: { _ds: null, mode: 'counts', summary: 'Standar; 1500000; 0,62; 150000; 0,04\nIntervensi A; 2400000; 0,70; 220000; 0,05\nIntervensi B; 3100000; 0,71; 260000; 0,05', wtp: '50000000', effLabel: 'QALY', currency: 'Rp', nSim: '300' },
+  cea_pt: { _type: 'cea', _ds: 'L', mode: 'vars', group: 'kelompok', cost: 'biaya_rp', effect: 'qaly', wtp: '150000000', effLabel: 'QALY', currency: 'Rp', nSim: '300' },
+  dtree: { _ds: null, tree: 'Strategi; Cabang; Probabilitas; Biaya; Efek\nSkrining; Positif benar - diobati; 0,08; 4500000; 0,85\nSkrining; Negatif; 0,90; 150000; 0,95\nSkrining; Positif palsu; 0,02; 900000; 0,93\nTanpa skrining; Sakit terlambat; 0,10; 9000000; 0,60\nTanpa skrining; Sehat; 0,90; 0; 0,95', wtp: '50000000', effLabel: 'QALY', currency: 'Rp', range: '20', plot: true },
+  markov: { _ds: null, model: null, cycles: '20', cycleLen: '1', dc: '3', de: '3', halfCycle: true, wtp: '50000000', currency: 'Rp', plot: true },
+  costing: { _ds: 'B', item: 'item', category: 'kategori', qty: 'jumlah', price: 'harga_satuan', activity: 'aktivitas', group: 'unit', outputs: '5000', currency: 'Rp', plot: true },
+  costCompare: { _ds: 'L', cost: 'biaya_rp', group: 'kelompok', currency: 'Rp', nBoot: '500', plot: true },
+  bia: { _ds: null, population: '1000000', eligible: '2', growth: '1', years: '5', uptake: '10; 25; 40; 50; 60', costCurrent: '1500000', costNew: '2500000', discount: '3', currency: 'Rp', plot: true }
 };
+const DS_FILES = { L: 'contoh_lanjutan.csv', U: 'contoh_penduduk_umur.csv', D: 'contoh_daly.csv', B: 'contoh_biaya.csv', K: 'contoh_kasus_harian.csv' };
 
 for (const lang of ['id', 'en']) {
   test('all analyses run on the sample dataset (' + lang + ')', () => {
     P.i18n.setLang(lang);
     P.fmt.dec = lang === 'id' ? ',' : '.';
-    const ds = sampleDataset(), t = P.i18n.t;
+    const t = P.i18n.t, cache = {};
+    const dsFor = k => k === null ? null : (cache[k || 'H'] = cache[k || 'H'] || sampleDataset(DS_FILES[k]));
     const covered = new Set();
     for (const [name, opts] of Object.entries(SCENARIOS)) {
       const type = opts._type || name, def = P.analysisById(type);
       assert.ok(def, 'unknown analysis ' + type);
       covered.add(type);
-      const res = def.run(ds, Object.assign({}, opts), t);
+      const o = Object.assign({}, opts);
+      def.fields.forEach(f => { if (o[f.key] === null || o[f.key] === undefined) { if (f.def !== undefined) o[f.key] = f.def; } });
+      let res;
+      try { res = def.run(dsFor(opts._ds), o, t); } catch (e) { throw new Error(name + ': ' + (e.key || '') + ' ' + (e.stack || e)); }
       assert.ok(res.tables.length > 0, name + ': no tables');
       res.tables.forEach(tb => tb.rows.forEach(r => tb.cols.forEach(c => {
         const v = r[c.key];

@@ -4,7 +4,7 @@ Ada tiga cara deploy:
 
 - **Cara C — 3 berkas** (paling mudah, tanpa terminal): salin-tempel isi folder `apps-script-sederhana/`.
 - **Cara A — clasp:** lewat terminal, terhubung dengan GitHub.
-- **Cara B — 13 berkas:** salin-tempel semua isi folder `src/`.
+- **Cara B — 16 berkas:** salin-tempel semua isi folder `src/`.
 
 ---
 
@@ -94,8 +94,11 @@ Dengan cara ini URL web app tidak berubah.
    | `src/Index.html` | `Index` | HTML |
    | `src/Styles.html` | `Styles` | HTML |
    | `src/StatsCore.html` | `StatsCore` | HTML |
+   | `src/StatsAdv.html` | `StatsAdv` | HTML |
    | `src/Analyses.html` | `Analyses` | HTML |
+   | `src/Analyses2.html` | `Analyses2` | HTML |
    | `src/I18n.html` | `I18n` | HTML |
+   | `src/I18n2.html` | `I18n2` | HTML |
    | `src/Charts.html` | `Charts` | HTML |
    | `src/Import.html` | `Import` | HTML |
    | `src/Docx.html` | `Docx` | HTML |
