@@ -1,0 +1,120 @@
+# Primajana Stats
+
+**Analisis statistik untuk penelitian kesehatan** · *Statistical analysis for health research*
+
+Primajana Stats adalah aplikasi web statistik, mirip jamovi/SPSS, yang berjalan di **Google Apps Script**. Datanya disimpan di **Google Spreadsheet** di Drive milik masing-masing pengguna. Antarmukanya tersedia dalam **Bahasa Indonesia** (bahasa awal) dan **English**.
+
+[English below ↓](#english)
+
+![Tampilan Primajana Stats](docs/screenshot.png)
+
+---
+
+## Fitur
+
+| Kategori | Analisis |
+|---|---|
+| Deskriptif | Statistik deskriptif (rerata, SD, median, kuartil, skewness/kurtosis, Shapiro-Wilk, histogram, box plot) · Tabel frekuensi |
+| Uji beda | Uji t independen (Student & Welch, Levene, d Cohen) · Mann-Whitney U · Uji t berpasangan · Wilcoxon · Uji t satu sampel · ANOVA satu arah, Welch ANOVA, Kruskal-Wallis, post hoc Bonferroni/Holm · Chi-square, Yates, Fisher, Cramér's V |
+| Epidemiologi & diagnostik | Tabel 2×2: OR, RR/PR, RD, NNT/NNH, fraksi atribut (desain kohort, kasus-kontrol, potong lintang) · Uji diagnostik: sensitivitas, spesifisitas, PPV, NPV, LR+/LR−, Youden, PPV/NPV menurut prevalensi · Kurva ROC (AUC DeLong, titik potong Youden) |
+| Korelasi & regresi | Pearson & Spearman · Regresi linear berganda (β, VIF, plot residual) · Regresi logistik biner (OR yang disesuaikan, Nagelkerke, Hosmer-Lemeshow, tabel klasifikasi) |
+| Survival | Kaplan-Meier (median survival + IK), uji log-rank, kurva survival |
+
+Fitur lain:
+- Impor **CSV** (pemisah koma, titik koma, atau tab; desimal koma Indonesia dikenali otomatis) dan **Excel** (.xlsx/.xls/.ods).
+- Tipe variabel numerik, nominal, dan ordinal, beserta pengaturan urutan kategori (kategori pertama menjadi referensi).
+- Hasil langsung diperbarui setiap kali opsi diubah, seperti di jamovi. Analisis tersimpan per dataset dan dimuat ulang saat dataset dibuka lagi.
+- Hasil bisa disalin ke Word/Excel, dicetak ke PDF, atau diunduh sebagai HTML.
+- Pemisah desimal mengikuti bahasa (0,05 / 0.05) atau bisa diatur manual.
+- **Privasi:** aplikasi berjalan sebagai akun pengguna, jadi setiap orang memakai spreadsheet "Primajana Stats – Database" di Drive-nya sendiri. Perhitungan statistik dilakukan di browser.
+
+## Akurasi
+
+Semua perhitungan diuji otomatis terhadap **scipy, statsmodels, lifelines, dan scikit-learn** (`test/stats.test.js`). Algoritmanya mengikuti standar yang sama dengan R/SPSS:
+- Shapiro-Wilk: Royston AS R94
+- Mann-Whitney dan Wilcoxon: eksak bila n < 50 tanpa *ties*, selain itu pendekatan normal dengan koreksi kontinuitas
+- AUC: metode DeLong
+- Kaplan-Meier: IK log-log (Greenwood eksponensial)
+
+## Struktur proyek
+
+```
+src/                 ← kode yang di-push ke Apps Script (rootDir clasp)
+  appsscript.json    manifest: web app, berjalan sebagai pengguna, akses: siapa pun berakun Google
+  Code.js            doGet() dan fungsi API server (api_*)
+  Db.js              "database" Google Spreadsheet
+  Index.html         kerangka halaman
+  Styles.html        CSS
+  StatsCore.html     mesin statistik (JavaScript murni)
+  Analyses.html      definisi analisis, opsi, dan tabel hasil
+  Charts.html        grafik SVG tanpa dependensi
+  I18n.html          terjemahan Indonesia & English
+  Import.html        pembaca CSV / Excel
+  Api.html           pembungkus google.script.run
+  App.html           antarmuka pengguna
+test/                uji otomatis (node --test)
+dev/                 pratinjau lokal dengan backend tiruan
+contoh-data/         dataset contoh (sintetis) untuk mencoba
+docs/DEPLOY.md       panduan deploy lengkap
+```
+
+## Mulai cepat
+
+Aplikasi ini berada di folder `stats/` dalam repo induk. Jalankan semua perintah dari folder `stats/`. Workflow GitHub-nya ada di `.github/workflows/stats-*.yml` di akar repo.
+
+Panduan langkah demi langkah ada di **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+```bash
+npm install                          # memasang clasp
+npx clasp login                      # login akun Google
+cp .clasp.json.example .clasp.json   # isi scriptId (lihat docs/DEPLOY.md)
+npm test                             # jalankan semua uji
+npm run push                         # unggah src/ ke Apps Script
+npm run deploy                       # buat deployment web app
+```
+
+Untuk mencoba antarmuka tanpa Google, jalankan `npm run preview` lalu buka `dev/preview.html` di browser. Data pratinjau disimpan di localStorage browser.
+
+## Menambah bahasa atau analisis
+
+- **Bahasa:** salin blok `dict.en` di `src/I18n.html`, terjemahkan, lalu tambahkan opsinya di `#langSelect` (Index.html) dan di dialog pengaturan (App.html). Uji `test/app.test.js` akan gagal kalau ada kunci terjemahan yang terlewat.
+- **Analisis:** tambahkan objek `{ id, cat, title, fields, run }` di `src/Analyses.html`, lalu tambahkan teks terjemahannya dan sebuah skenario di `test/app.test.js`.
+
+## Batasan
+
+- Satu spreadsheet menampung paling banyak 10 juta sel. Versi web membatasi impor 2 juta sel per dataset.
+- Membaca berkas Excel butuh internet, karena pustaka SheetJS dimuat dari CDN. CSV bisa dibaca tanpa internet.
+- Aplikasi yang belum diverifikasi Google akan menampilkan peringatan "Google belum memverifikasi aplikasi ini" saat izin pertama. Lihat docs/DEPLOY.md.
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
+
+---
+
+<a id="english"></a>
+## English
+
+Primajana Stats is a statistics web app for health research, similar to jamovi/SPSS, running on **Google Apps Script**. Each user's data are stored in a **Google Sheet in their own Drive**. The interface is available in **Bahasa Indonesia** (default) and **English**, switchable at any time.
+
+**Analyses:**
+- Descriptives and frequencies
+- t-tests (Student/Welch/paired/one-sample), Mann-Whitney, Wilcoxon
+- One-way ANOVA, Welch ANOVA, Kruskal-Wallis, Bonferroni/Holm post hoc tests
+- Chi-square, Fisher's exact test
+- 2×2 epidemiology (OR, RR/PR, RD, NNT)
+- Diagnostic accuracy (sensitivity, specificity, PPV/NPV, likelihood ratios)
+- ROC curves (DeLong AUC, Youden cut-off)
+- Pearson/Spearman correlation
+- Linear and binary logistic regression
+- Kaplan-Meier survival with the log-rank test
+
+All results are verified against scipy/statsmodels/lifelines in the automated tests.
+
+**Deploy:** see [docs/DEPLOY.md](docs/DEPLOY.md). In short: `npm install` → `npx clasp login` → put your script id in `.clasp.json` → `npm run push` → `npm run deploy`. Alternatively, copy the files from `src/` into the Apps Script editor by hand.
+
+**Privacy:** the web app executes as the accessing user (`USER_ACCESSING`), so each user's datasets live in their own "Primajana Stats – Database" spreadsheet. Statistics are computed in the browser.
+
+**Local preview:** `npm run preview`, then open `dev/preview.html` (uses a localStorage mock backend).
+
+**Tests:** `npm test` (Node ≥ 20). To regenerate the reference values: `pip install numpy scipy statsmodels lifelines scikit-learn && python test/make_reference.py`.
