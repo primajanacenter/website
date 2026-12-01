@@ -1,7 +1,7 @@
 {
   "name": "primajana-stats",
   "version": "1.0.0",
-  "description": "Primajana Stats \u2014 statistical analysis for health research, as a Google Apps Script web app with Google Sheets storage (Bahasa Indonesia & English).",
+  "description": "Primajana Stats — statistical analysis for health research, as a Google Apps Script web app with Google Sheets storage (Bahasa Indonesia & English).",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -11,9 +11,7 @@
     "push": "clasp push --force",
     "deploy": "clasp create-deployment --description \"Primajana Stats\"",
     "redeploy": "clasp update-deployment",
-    "open": "clasp open-script",
-    "build:web": "node web/build-web.js",
-    "serve": "npx --yes http-server -p 8080 -c-1 ."
+    "open": "clasp open-script"
   },
   "devDependencies": {
     "@google/clasp": "^3.0.0"

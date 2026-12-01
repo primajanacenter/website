@@ -2,10 +2,7 @@
 
 **Analisis statistik untuk penelitian kesehatan** · *Statistical analysis for health research*
 
-Primajana Stats adalah aplikasi web statistik, mirip jamovi/SPSS. Antarmukanya tersedia dalam **Bahasa Indonesia** (bahasa awal) dan **English**. Ada dua cara menjalankannya dari kode yang sama:
-
-1. **Website** (`index.html`, mis. di GitHub Pages): langsung dibuka di browser, seperti Datawrapper. Data disimpan di browser, atau di Google Spreadsheet milik pengguna lewat tombol **Masuk dengan Google**. Panduan: **[docs/WEBSITE.md](docs/WEBSITE.md)**.
-2. **Google Apps Script** (`src/`): web app di akun Google, dengan data di Spreadsheet di Drive masing-masing pengguna. Panduan: [docs/DEPLOY.md](docs/DEPLOY.md).
+Primajana Stats adalah aplikasi web statistik, mirip jamovi/SPSS, yang berjalan di **Google Apps Script**. Datanya disimpan di **Google Spreadsheet** di Drive milik masing-masing pengguna. Antarmukanya tersedia dalam **Bahasa Indonesia** (bahasa awal) dan **English**.
 
 [English below ↓](#english)
 
@@ -55,10 +52,6 @@ src/                 ← kode yang di-push ke Apps Script (rootDir clasp)
   Import.html        pembaca CSV / Excel
   Api.html           pembungkus google.script.run
   App.html           antarmuka pengguna
-index.html           website siap pakai (hasil `npm run build:web`, jangan diedit langsung)
-config.js            pengaturan website (Google Client ID)
-privacy.html         kebijakan privasi website
-web/                 backend website (IndexedDB + Google Sheets API) dan skrip build
 test/                uji otomatis (node --test)
 dev/                 pratinjau lokal dengan backend tiruan
 contoh-data/         dataset contoh (sintetis) untuk mencoba
@@ -118,9 +111,7 @@ Primajana Stats is a statistics web app for health research, similar to jamovi/S
 
 All results are verified against scipy/statsmodels/lifelines in the automated tests.
 
-**Website:** `index.html` is a stand-alone build (browser storage, optional "Sign in with Google" that stores data in the user's own Google Sheet via the Sheets API with the `drive.file` scope). Host it on GitHub Pages: see [docs/WEBSITE.md](docs/WEBSITE.md). Rebuild with `npm run build:web`.
-
-**Apps Script deploy:** see [docs/DEPLOY.md](docs/DEPLOY.md). In short: `npm install` → `npx clasp login` → put your script id in `.clasp.json` → `npm run push` → `npm run deploy`. Alternatively, copy the files from `src/` into the Apps Script editor by hand.
+**Deploy:** see [docs/DEPLOY.md](docs/DEPLOY.md). In short: `npm install` → `npx clasp login` → put your script id in `.clasp.json` → `npm run push` → `npm run deploy`. Alternatively, copy the files from `src/` into the Apps Script editor by hand.
 
 **Privacy:** the web app executes as the accessing user (`USER_ACCESSING`), so each user's datasets live in their own "Primajana Stats – Database" spreadsheet. Statistics are computed in the browser.
 

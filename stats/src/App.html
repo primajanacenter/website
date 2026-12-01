@@ -54,10 +54,7 @@
     close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     up: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-    html: '<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    save: '<svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
-    google: '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
-    browser: '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+    html: '<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   };
   function icon(name) { return h('span', { class: 'ico', html: ICON[name] || '' }); }
 
@@ -79,7 +76,6 @@
   function errMsg(e) {
     var m = (e && e.message) || String(e);
     if (/CAPACITY/.test(m)) return t('err.capacity');
-    if (/GOOGLE_SESSION_EXPIRED|invalid authentication|UNAUTHENTICATED/i.test(m)) { setTimeout(renderAccount, 0); return t('err.session'); }
     return m;
   }
   function modal(title, body, buttons, opts) {
@@ -167,8 +163,7 @@
       h('div', { class: 'about' },
         h('strong', { text: 'Primajana Stats ' + ((st.boot && st.boot.version) || '') }),
         h('p', { text: t('about.text') }),
-        h('p', { class: 'muted', text: t('about.privacy') }),
-        P.api.auth ? h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', text: t('set.privacy') }) : null));
+        h('p', { class: 'muted', text: t('about.privacy') })));
     modal(t('set.title'), body, [
       { label: t('btn.cancel'), onclick: closeModal },
       { label: t('btn.save'), primary: true, onclick: function () {
@@ -198,7 +193,6 @@
         h('div', { class: 'rsep' }),
         ribbonBtn('vars', t('rb.variables'), function () { openVarModal(); }, { disabled: !hasDs }),
         ribbonBtn('rename', t('rb.rename'), renameDataset, { disabled: !hasDs }),
-        ribbonBtn('save', t('rb.saveProject'), saveProject, { disabled: !hasDs, title: t('rb.saveProjectHint') }),
         ribbonBtn('export', t('rb.exportCsv'), exportCsv, { disabled: !hasDs }),
         ribbonBtn('trash', t('rb.delete'), deleteDataset, { disabled: !hasDs })]);
     } else {
@@ -226,13 +220,12 @@
   // Datasets
   // ------------------------------------------------------------------
   function pickFile() {
-    var inp = h('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods,.json', style: 'display:none' });
+    var inp = h('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods', style: 'display:none' });
     inp.addEventListener('change', function () { if (inp.files[0]) importFile(inp.files[0]); inp.remove(); });
     document.body.appendChild(inp); inp.click();
   }
 
   function importFile(file) {
-    if (/\.json$/i.test(file.name)) { openProjectFile(file); return; }
     busy(t('msg.reading'));
     P.importer.readAny(file).then(function (r) { busy(false); showImportDialog(file, r); })
       .catch(function (e) { busy(false); toast(/SheetJS/.test(e.message) ? t('err.sheetjs') : t('err.readFile') + ' ' + errMsg(e), 'error'); });
@@ -338,62 +331,6 @@
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
     } catch (e) { toast(t('err.download'), 'error'); }
   }
-  // ---- project files (.json): dataset + variable settings + analyses -------------
-  function saveProject() {
-    var proj = { format: 'primajana-stats-project', version: 1, savedAt: new Date().toISOString(),
-      dataset: { name: st.ds.name, vars: st.ds.vars, rows: st.ds.rows },
-      analyses: st.analyses.map(function (a) { return { type: a.type, options: a.options }; }) };
-    download((st.ds.name || 'proyek') + '.primajana.json', 'application/json', JSON.stringify(proj));
-    toast(t('msg.projectSaved'), 'ok');
-  }
-  function openProjectFile(file) {
-    var fr = new FileReader();
-    fr.onload = function () {
-      var proj;
-      try { proj = JSON.parse(fr.result); } catch (e) { proj = null; }
-      if (!proj || proj.format !== 'primajana-stats-project' || !proj.dataset || !Array.isArray(proj.dataset.rows) || !Array.isArray(proj.dataset.vars)) { toast(t('err.project'), 'error'); return; }
-      var ds = { name: String(proj.dataset.name || file.name), vars: proj.dataset.vars, rows: proj.dataset.rows }, newIdv;
-      busy(t('msg.uploading'), 0);
-      P.api.uploadDataset(ds, function (f) { busy(t('msg.uploading'), f); }).then(function (id) {
-        newIdv = id;
-        var list = (proj.analyses || []).filter(function (a) { return P.analysisById(a.type); }).map(function (a) { return { id: newId(), type: a.type, options: a.options || {} }; });
-        return P.api.saveAnalyses(id, list);
-      }).then(function () { busy(false); toast(t('msg.imported', { name: ds.name }), 'ok'); return refreshDatasets(); })
-        .then(function () { return openDataset(newIdv); })
-        .catch(function (e) { busy(false); toast(t('err.upload') + ' ' + errMsg(e), 'error'); });
-    };
-    fr.onerror = function () { toast(t('err.readFile'), 'error'); };
-    fr.readAsText(file, 'UTF-8');
-  }
-
-  // ---- account (stand-alone website only) ---------------------------------------
-  function renderAccount() {
-    var a = P.api.auth, host = clear($('accountArea'));
-    if (!a) { $('userEmail').textContent = (st.boot && st.boot.email) || ''; return; }
-    $('userEmail').textContent = '';
-    if (a.signedIn()) {
-      var b = h('button', { class: 'acct-btn', title: t('acct.googleHint'), onclick: function (ev) {
-        ev.stopPropagation();
-        dropdown(ev.currentTarget, [{ header: a.email() || 'Google' },
-          { label: t('acct.openDb'), hint: t('acct.openDbHint'), onclick: function () { if (st.boot && st.boot.dbUrl) window.open(st.boot.dbUrl, '_blank', 'noopener'); } },
-          { label: t('acct.signOut'), onclick: signOut }]);
-      } }, icon('google'), h('span', { class: 'acct-email', text: a.email() || 'Google Drive' }));
-      host.appendChild(b);
-    } else {
-      host.appendChild(h('span', { class: 'store-chip', title: t('acct.localHint') }, icon('browser'), h('span', { text: t('acct.local') })));
-      if (a.available) host.appendChild(h('button', { class: 'acct-btn signin', title: t('acct.signInHint'), onclick: signIn }, icon('google'), h('span', { text: t('acct.signIn') })));
-    }
-  }
-  function resetWorkspace() { st.ds = null; st.analyses = []; st.selected = null; st.page = 0; }
-  function signIn() {
-    P.api.auth.signIn().then(function () {
-      resetWorkspace(); toast(t('msg.signedIn'), 'ok'); return loadBoot(true);
-    }).catch(function (e) { busy(false); if (!/POPUP_CLOSED/.test(e.message)) toast(t('err.signIn') + ' ' + errMsg(e), 'error'); });
-  }
-  function signOut() {
-    P.api.auth.signOut(); resetWorkspace(); toast(t('msg.signedOut'), 'ok'); loadBoot(false);
-  }
-
   function exportCsv() { download((st.ds.name || 'data') + '.csv', 'text/csv;charset=utf-8', P.importer.toCSV(st.ds)); }
 
   // ------------------------------------------------------------------
@@ -731,12 +668,8 @@
     var lang = 'id';
     try { lang = localStorage.getItem('pjs.lang') || 'id'; } catch (e) { /* ignore */ }
     P.i18n.setLang(lang); applyDecimal(); applyStatic(); initStatic();
-    loadBoot(true);
-  }
-
-  function loadBoot(reopenLast) {
     busy(t('msg.preparing'));
-    return P.api.bootstrap().then(function (b) {
+    P.api.bootstrap().then(function (b) {
       st.boot = b; st.datasets = b.datasets || [];
       var s = b.settings || {};
       if (s.decimal) st.decimal = s.decimal;
@@ -744,13 +677,14 @@
       try { localStorage.setItem('pjs.lang', P.i18n.lang); } catch (e) { /* ignore */ }
       document.documentElement.lang = P.i18n.lang;
       applyDecimal(); applyStatic();
+      $('userEmail').textContent = b.email || '';
       busy(false);
-      renderAll(); renderAccount();
+      renderAll();
       var last = null; try { last = localStorage.getItem('pjs.lastDataset'); } catch (e) { /* ignore */ }
-      if (reopenLast && last && st.datasets.some(function (d) { return d.id === last; })) openDataset(last);
+      if (last && st.datasets.some(function (d) { return d.id === last; })) openDataset(last);
     }).catch(function (e) {
       busy(false);
-      renderAll(); renderAccount();
+      renderAll();
       toast(t('err.boot') + ' ' + errMsg(e), 'error');
     });
   }

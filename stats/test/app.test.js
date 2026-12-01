@@ -15,7 +15,7 @@ function usedKeys() {
   const src = ['App.html', 'Analyses.html', 'Charts.html', 'Index.html', 'Import.html'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([a-zA-Z0-9_.]+)'/g)) keys.add(m[1]);
   for (const m of src.matchAll(/data-i18n(?:-title)?="([^"]+)"/g)) keys.add(m[1]);
-  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
+  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
   P.analyses.forEach(a => {
     keys.add(a.title); keys.add('help.' + a.id);
     a.fields.forEach(f => { keys.add(f.label); (f.options || []).forEach(o => { if (/^lbl\./.test(o[1])) keys.add(o[1]); }); });

@@ -27,14 +27,7 @@
   .ds-name { font-size: 12px; opacity: .9; max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lang { background: var(--teal-d); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 4px 6px; }
   .user { font-size: 12px; opacity: .85; }
-  .account { display: flex; align-items: center; gap: 8px; }
-  .acct-btn { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink); border: 0; border-radius: 16px; padding: 4px 12px 4px 6px; font-size: 13px; }
-  .acct-btn .ico { width: 18px; height: 18px; }
-  .acct-btn:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
-  .acct-email { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .store-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; opacity: .9; }
-  .store-chip .ico { width: 15px; height: 15px; }
-  @media (max-width: 900px) { .user, .ds-name, .store-chip { display: none; } .acct-email { max-width: 90px; } }
+  @media (max-width: 900px) { .user, .ds-name { display: none; } }
   @media (max-width: 560px) { .brand-name { display: none; } .tabs { margin-left: 4px; } .tab { padding: 0 10px; } .topbar { gap: 6px; padding: 0 8px; } .lang { max-width: 74px; } }
 
   /* ribbon */
