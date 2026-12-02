@@ -8,7 +8,7 @@ var PJQ = globalThis.PJQ = globalThis.PJQ || {};
   var cfg = (typeof window !== 'undefined' && window.PRIMAJANA_CONFIG) || {};
   var about = {
     name: 'Primajana Q',
-    version: '1.0.0',
+    version: '1.0.1',
     released: '2026-12-02',
     year: 2026,
     author: { family: 'Harjana', given: 'N. P. A.', initials: 'NPA', full: 'N. P. A. Harjana', fullName: 'Ngakan Putu Anom Harjana',

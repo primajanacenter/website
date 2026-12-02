@@ -88,13 +88,19 @@ Panduan memasang website, Google Sign-In, dan Drive: **[docs/WEBSITE.md](docs/WE
 - Analisis sentimen dan tema otomatis adalah alat bantu heuristik, bukan pengganti penilaian peneliti.
 - Ekspor wilayah PDF ke .qdpx membutuhkan ukuran halaman, yang tercatat setelah halaman PDF pernah dibuka di tab Halaman.
 
+## Baru di versi 1.0.1
+
+- **Bilah atas menyesuaikan lebar layar.** Tombol yang tidak muat (Kutip, Bagikan, Tentang, Tur, Navigator, Pengaturan, Bahasa, nama proyek, peneliti aktif) otomatis pindah ke menu **⋮**, yang diberi titik penanda bila ada isinya. Tombol akun selalu terlihat. Tidak ada lagi tombol yang terpotong, dari layar 1920 px sampai ponsel 320 px.
+- **Petunjuk geser dan gulir.** Tab, ribbon, tabel hasil, matriks framework, lembar kasus & atribut, peta, daftar penjelajah, dialog, dan Navigator menampilkan panah di sisi yang masih memiliki isi tersembunyi, plus petunjuk singkat "Geser untuk melihat lainnya ⇆" atau "Gulir ke bawah ↓" (muncul paling banyak 3 kali per jenis di setiap perangkat). Panah dapat diklik/ketuk; roda mouse menggeser ribbon dan tab ke samping.
+- Tampilan lebih ringkas untuk ponsel lanskap dan layar sangat sempit.
+
 ## Lisensi
 
 Freeware dengan kode tertutup: **Primajana Q Freeware License 1.0**. Lihat [LICENSE.txt](LICENSE.txt) dan [NOTICE.txt](NOTICE.txt). Hak cipta (c) 2026 Ngakan Putu Anom Harjana, dosen dan peneliti Universitas Udayana. Hosting dan pengelolaan: PT Primajana Bagia Mesari. DOI Zenodo diisi di `config.js` dan `CITATION.cff` setelah rilis.
 
 ## Cara mengutip
 
-Harjana, N. P. A. (2026). *Primajana Q* (Versi 1.0.0) [Perangkat lunak komputer]. Universitas Udayana. https://primajana.com/q/
+Harjana, N. P. A. (2026). *Primajana Q* (Versi 1.0.1) [Perangkat lunak komputer]. Universitas Udayana. https://primajana.com/q/
 
 ---
 

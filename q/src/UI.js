@@ -365,5 +365,70 @@ var PJQ = globalThis.PJQ = globalThis.PJQ || {};
   U.fmtNum = function (n) { return P.lang() === 'en' ? Number(n).toLocaleString('en-US') : Number(n).toLocaleString('id-ID'); };
   U.fmtDate = function (t, withTime) { var d = new Date(t); if (isNaN(d)) return ''; return d.toLocaleDateString(P.lang() === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + (withTime ? ' ' + d.toLocaleTimeString(P.lang() === 'en' ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' }) : ''); };
   U.rupiah = function (x) { return 'Rp' + Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+
+  // ------------------------------------------------------------------ scroll hints
+  // Wraps a scrollable element with arrow buttons on the sides where more content is hidden, and shows a short
+  // "swipe/scroll for more" hint the first few times (per kind, per device). Works with mouse, touch and keyboard.
+  var ARROW = { left: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', right: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>', down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>' };
+  function hintSeen(kind) { try { return +(localStorage.getItem('pjq.hint.' + kind) || 0); } catch (e) { return 9; } }
+  function hintMark(kind) { try { localStorage.setItem('pjq.hint.' + kind, String(hintSeen(kind) + 1)); } catch (e) { /* ignore */ } }
+  U.scrollHint = function (el, axis, kind, dark) {
+    if (!el || el._sc || !el.parentNode) return;
+    el._sc = true; axis = axis || 'x'; kind = kind || 'box';
+    var wrap = h('div', { class: 'sc-wrap sc-' + axis + ' for-' + kind + (dark ? ' sc-dark' : '') });
+    el.parentNode.insertBefore(wrap, el); wrap.appendChild(el); el.classList.add('sc-el');
+    var horiz = axis !== 'y';
+    var prev = h('button', { type: 'button', class: 'sc-btn prev', tabindex: -1, 'aria-label': horiz ? L('Geser ke kiri', 'Scroll left') : L('Gulir ke atas', 'Scroll up') }, h('span', { class: 'ar', html: horiz ? ARROW.left : ARROW.up }));
+    var next = h('button', { type: 'button', class: 'sc-btn next', tabindex: -1, 'aria-label': horiz ? L('Geser ke kanan', 'Scroll right') : L('Gulir ke bawah', 'Scroll down') }, h('span', { class: 'ar', html: horiz ? ARROW.right : ARROW.down }));
+    wrap.appendChild(prev); wrap.appendChild(next);
+    function step(dir) {
+      if (horiz) el.scrollBy({ left: dir * Math.max(120, el.clientWidth * 0.7), behavior: 'smooth' });
+      else el.scrollBy({ top: dir * Math.max(120, el.clientHeight * 0.7), behavior: 'smooth' });
+    }
+    prev.addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
+    next.addEventListener('click', function (e) { e.stopPropagation(); step(1); });
+    var hint = null, hintTimer = null, touched = false;
+    function removeHint() { if (!hint) return; var x = hint; hint = null; x.classList.add('out'); setTimeout(function () { x.remove(); }, 450); }
+    function update() {
+      if (!wrap.isConnected) return;
+      var a = horiz ? el.scrollLeft : el.scrollTop, size = horiz ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+      var canPrev = a > 2, canNext = a < size - 2;
+      wrap.classList.toggle('can-prev', canPrev); wrap.classList.toggle('can-next', canNext);
+      if (canNext && !touched && !hint && hintSeen(kind) < 3 && el.offsetParent !== null) {
+        hint = h('div', { class: 'sc-hint', text: horiz ? L('Geser untuk melihat lainnya ⇆', 'Swipe or scroll for more ⇆') : L('Gulir ke bawah untuk lainnya ↓', 'Scroll down for more ↓') });
+        wrap.appendChild(hint); hintMark(kind);
+        clearTimeout(hintTimer); hintTimer = setTimeout(removeHint, 5000);
+      }
+      if (!canNext && !canPrev) removeHint();
+    }
+    var raf = 0; function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; update(); }); }
+    el.addEventListener('scroll', function () { touched = true; removeHint(); later(); }, { passive: true });
+    el.addEventListener('wheel', function (e) { if (horiz && el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.shiftKey && kind !== 'table' && kind !== 'grid') { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    if (window.ResizeObserver) { var ro = new ResizeObserver(later); ro.observe(el); ro.observe(wrap); }
+    new MutationObserver(later).observe(el, { childList: true, subtree: true, characterData: false });
+    window.addEventListener('resize', later);
+    setTimeout(update, 60);
+    el._scUpdate = update;
+    return wrap;
+  };
+  // attach hints to every scrollable strip or panel as it appears
+  var HINTS = [['.topbar .tabs', 'x', 'tabs', true], ['.ribbon', 'x', 'ribbon'], ['.tscroll', 'x', 'table'], ['.fw-wrap', 'both', 'grid'], ['.sheet-wrap', 'both', 'grid'],
+    ['.preview', 'both', 'grid'], ['.map-wrap', 'both', 'grid'], ['#explorer', 'y', 'explorer'], ['.modal-body', 'y', 'modal-body'], ['.nav-body', 'y', 'nav-body'], ['.src-pick', 'y', 'list'], ['.right-head .seg', 'x', 'seg'], ['.nav-root .seg', 'x', 'seg'], ['.tabs-inline', 'x', 'seg'], ['.acc-tabs', 'x', 'seg']];
+  U.autoScrollHints = function () {
+    function scan(root) {
+      HINTS.forEach(function (x) {
+        var list = root.querySelectorAll ? root.querySelectorAll(x[0]) : [];
+        Array.prototype.forEach.call(list, function (el) { U.scrollHint(el, x[1], x[2], x[3]); });
+        if (root.matches && root.matches(x[0])) U.scrollHint(root, x[1], x[2], x[3]);
+      });
+    }
+    scan(document);
+    var pending = [], timer = null;
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && !(n.classList && (n.classList.contains('sc-btn') || n.classList.contains('sc-hint')))) pending.push(n); }); });
+      if (!timer) timer = setTimeout(function () { timer = null; var list = pending; pending = []; list.forEach(function (n) { if (n.isConnected) scan(n); }); }, 30);
+    }).observe(document.body, { childList: true, subtree: true });
+  };
   U.debounce = function (fn, ms) { var t = null; return function () { var a = arguments, self = this; clearTimeout(t); t = setTimeout(function () { fn.apply(self, a); }, ms); }; };
 })(PJQ);

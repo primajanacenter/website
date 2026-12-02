@@ -479,8 +479,6 @@
   /* top bar buttons, citation, sharing, counters, about */
   .top-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #e2dcf3; border: 0; border-radius: 3px; padding: 5px 8px; font-size: 13px; }
   .top-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
-  @media (max-width: 1100px) { .top-btn span, .nav-btn span { display: none; } }
-  @media (max-width: 600px) { .top-btn { display: none; } }
   .seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 8px; }
   .seg button { background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 5px 10px; font-size: 12.5px; color: var(--ink); }
   .seg button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
@@ -533,7 +531,6 @@
   @media (max-width: 600px) {
     body { font-size: 14px; }
     .topbar { height: 50px; }
-    .nav-btn span { display: none; }
     .nav-btn { padding: 5px 7px; }
     .lang { max-width: 92px; font-size: 12px; }
     .acct-email { display: none; }
@@ -565,8 +562,7 @@
   .more-btn { display: none; }
   @media (max-width: 760px) {
     .topbar { gap: 4px; padding: 0 6px; overflow: hidden; }
-    #aboutBtn, #helpBtn, #settingsBtn, #langSelect, .top-btn, .user, .store-chip { display: none !important; }
-    .more-btn { display: inline-flex; }
+    .user, .store-chip { display: none !important; }
     .icon-btn.light { padding: 6px; }
     .tabs { margin-left: 2px; }
     .tab { padding: 0 9px; }
@@ -638,7 +634,6 @@
   .proj-name { font-size: 12.5px; color: #e9e4f7; max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .proj-name:hover { text-decoration: underline; }
   @media (max-width: 1180px) { .proj-name { max-width: 18vw; } }
-  @media (max-width: 760px) { .proj-name, .save-chip span { display: none; } }
 
   /* explorer */
   .explorer { flex: 1; overflow: auto; padding: 8px 10px 30px; }
@@ -823,11 +818,63 @@
   .theme-prev small { color: var(--muted); }
   .ai-warn { background: #fff6e5; border: 1px solid #f0d58a; border-radius: 3px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
   .progress-line { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
-  @media (max-width: 1520px) { .top-btn:not(#coderBtn) span { display: none; } }
-  @media (max-width: 1250px) { #coderBtn span:last-child { display: none; } }
   .top-btn .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .ex-item .cnt.deep { opacity: .7; }
   @media (max-width: 600px) { .tabs { overflow-x: auto; scrollbar-width: none; } .tab { padding: 0 7px; font-size: 13px; flex: none; } .brand { flex: none; } }
   .preview th select { min-width: 150px; display: block; margin-top: 4px; font-size: 12px; padding: 3px 4px; }
-  @media (max-width: 1460px) { .nav-btn span { display: none; } .proj-name { max-width: 20vw; } }
-  @media (max-width: 1100px) { .save-chip span { display: none; } }
+
+  /* ================= v1.1: adaptive top bar and scroll hints ================= */
+  /* items that do not fit are moved into the ⋮ menu by JavaScript (fitTopbar) */
+  .topbar .tb-hide { display: none !important; }
+  .topbar.has-more .more-btn { display: inline-flex !important; }
+  .topbar > .sc-wrap { flex: 0 1 auto; min-width: 72px; height: 100%; }
+  .topbar.fit-measure > .sc-wrap { flex-shrink: 0; }
+  .topbar .tabs { height: 100%; margin-left: 0; }
+  .topbar .brand { margin-right: 8px; }
+  .more-btn { position: relative; }
+  .topbar.has-more .more-btn::after { content: ''; position: absolute; top: 4px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #b49cf0; }
+  /* scrollable strips and panels */
+  .sc-wrap { position: relative; min-width: 0; }
+  .sc-wrap > .sc-el { scrollbar-width: thin; }
+  .sc-wrap.for-tabs > .sc-el, .sc-wrap.for-ribbon > .sc-el { scrollbar-width: none; }
+  .sc-wrap.for-tabs > .sc-el::-webkit-scrollbar, .sc-wrap.for-ribbon > .sc-el::-webkit-scrollbar { display: none; }
+  .tabs { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; }
+  .tab { flex: none; white-space: nowrap; }
+  .ribbon { overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; }
+  .sc-wrap.for-ribbon { flex: none; background: var(--white); }
+  .sc-wrap.for-explorer, .sc-wrap.for-modal-body, .sc-wrap.for-nav-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .sc-wrap.for-explorer > .sc-el, .sc-wrap.for-modal-body > .sc-el, .sc-wrap.for-nav-body > .sc-el { flex: 1 1 auto; min-height: 0; }
+  .sc-btn { position: absolute; z-index: 4; border: 0; padding: 0; display: none; align-items: center; justify-content: center; color: var(--teal-d); cursor: pointer; }
+  .sc-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .sc-x > .sc-btn.prev { left: 0; top: 0; bottom: 0; width: 34px; background: linear-gradient(90deg, #fff 45%, rgba(255,255,255,0)); justify-content: flex-start; padding-left: 4px; }
+  .sc-x > .sc-btn.next { right: 0; top: 0; bottom: 0; width: 34px; background: linear-gradient(270deg, #fff 45%, rgba(255,255,255,0)); justify-content: flex-end; padding-right: 4px; }
+  .sc-y > .sc-btn.prev { left: 0; right: 0; top: 0; height: 26px; background: linear-gradient(180deg, #fff 40%, rgba(255,255,255,0)); align-items: flex-start; }
+  .sc-y > .sc-btn.next { left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(0deg, #fff 40%, rgba(255,255,255,0)); align-items: flex-end; padding-bottom: 3px; }
+  .sc-both > .sc-btn.prev { left: 0; top: 0; bottom: 0; width: 30px; background: linear-gradient(90deg, rgba(255,255,255,.95) 35%, rgba(255,255,255,0)); justify-content: flex-start; padding-left: 3px; }
+  .sc-both > .sc-btn.next { right: 0; top: 0; bottom: 0; width: 30px; background: linear-gradient(270deg, rgba(255,255,255,.95) 35%, rgba(255,255,255,0)); justify-content: flex-end; padding-right: 3px; }
+  .sc-wrap.can-prev > .sc-btn.prev, .sc-wrap.can-next > .sc-btn.next { display: flex; }
+  .sc-btn span.ar { width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(30,20,60,.28); display: inline-flex; align-items: center; justify-content: center; }
+  .sc-btn:hover span.ar { background: var(--teal-l); }
+  .sc-dark > .sc-btn.prev { background: linear-gradient(90deg, var(--head) 45%, rgba(35,26,60,0)); color: #fff; }
+  .sc-dark > .sc-btn.next { background: linear-gradient(270deg, var(--head) 45%, rgba(35,26,60,0)); color: #fff; }
+  .sc-dark > .sc-btn span.ar { background: var(--head-2); box-shadow: none; }
+  .sc-hint { position: absolute; z-index: 5; pointer-events: none; font-size: 11.5px; font-weight: 600; color: #fff; background: rgba(70,48,154,.94); border-radius: 12px; padding: 3px 10px; white-space: nowrap; box-shadow: 0 3px 10px rgba(30,20,60,.25); animation: scHint 1.6s ease-in-out infinite; transition: opacity .4s; }
+  .sc-x > .sc-hint, .sc-both > .sc-hint { right: 40px; top: 50%; transform: translateY(-50%); }
+  .sc-y > .sc-hint { left: 50%; bottom: 34px; transform: translateX(-50%); }
+  .sc-hint.out { opacity: 0; }
+  @keyframes scHint { 50% { box-shadow: 0 3px 16px rgba(91,63,181,.55); } }
+  .sc-dark > .sc-hint { top: auto; bottom: 2px; transform: none; font-size: 10.5px; padding: 1px 8px; background: #b49cf0; color: #231a3c; }
+  @media (pointer: coarse) { .sc-x > .sc-btn.prev, .sc-x > .sc-btn.next { width: 30px; } }
+  /* compact top bar on phones */
+  @media (max-width: 600px) { .topbar { gap: 2px; } .brand .logo { width: 26px; height: 26px; } .tab { padding: 0 8px; font-size: 13px; } .acct-btn.me .plan-badge { display: none; } }
+  /* short screens (phones in landscape): slimmer bars leave more room for content */
+  @media (max-height: 520px) {
+    .topbar { height: 40px; }
+    .ribbon { min-height: 46px; padding: 2px 6px; }
+    .rbtn { min-width: 60px; padding: 2px 6px; gap: 1px; }
+    .rbtn .ico { width: 20px; height: 20px; }
+    .rlabel { font-size: 10.5px; }
+    .pane-switch button { padding: 6px 4px; }
+  }
+  /* very narrow phones */
+  @media (max-width: 360px) { .rbtn { min-width: 58px; } .rlabel { font-size: 10.5px; } .tab { padding: 0 6px; } }

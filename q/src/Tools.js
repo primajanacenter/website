@@ -30,6 +30,7 @@ var PJQ = globalThis.PJQ = globalThis.PJQ || {};
     } else if (ACC.loginAvailable()) {
       host.appendChild(h('button', { type: 'button', class: 'acct-btn signin', title: L('Masuk dengan Google untuk menyimpan proyek di Drive Anda', 'Sign in with Google to keep projects in your Drive'), onclick: function () { T.signIn(); } }, icon('google'), h('span', { text: L('Masuk', 'Sign in') })));
     }
+    if (A.fitTopbar) setTimeout(A.fitTopbar, 0);
   };
   T.signIn = function () {
     U.busy(L('Masuk dengan Google…', 'Signing in with Google…'));
@@ -654,10 +655,22 @@ var PJQ = globalThis.PJQ = globalThis.PJQ || {};
       h('div', { class: 'share-copy' }, inp, h('button', { class: 'btn', onclick: function () { U.copyText(P.about.url); P.about.hit('share', 'copy'); } }, L('Salin tautan', 'Copy link')))), []);
   };
   T.moreMenu = function (anchor) {
-    U.dropdown(anchor, [{ label: L('Bahasa: ', 'Language: ') + (P.lang() === 'en' ? 'English' : 'Indonesia'), onclick: function () { A.setLang(P.lang() === 'en' ? 'id' : 'en', true); } },
-      { label: L('Kutip', 'Cite'), onclick: T.cite }, { label: L('Bagikan', 'Share'), onclick: T.share }, { label: L('Pengaturan', 'Settings'), onclick: T.settings },
-      { label: L('Tur panduan', 'Guided tour'), onclick: function () { T.startTour(true); } }, { label: L('Tentang', 'About'), onclick: T.about }], 'Menu');
+    var p = st.project, coder = p ? C.byId(p.coders, p.currentCoder) : null;
+    var hid = function (id) { var e = U.$(id); return !e || e.hidden || e.classList.contains('tb-hide') || e.offsetParent === null; };
+    var items = [];
+    if (p && hid('projName')) items.push({ label: L('Proyek: ', 'Project: ') + p.name, hint: L('Ketuk untuk mengganti nama', 'Tap to rename'), onclick: A.renameProject });
+    if (p && hid('saveChip')) items.push({ label: st.saveState === 'busy' ? L('Menyimpan…', 'Saving…') : st.saveState === 'err' ? L('Gagal menyimpan', 'Not saved') : (P.backend.mode() === 'google' ? L('Tersimpan di Google Drive', 'Saved to Google Drive') : L('Tersimpan di browser', 'Saved in this browser')), disabled: true, onclick: function () {} });
+    if (p && coder) items.push({ label: L('Peneliti aktif: ', 'Active researcher: ') + coder.name, onclick: T.coders });
+    if (items.length) items.push({ sep: true });
+    items.push({ label: 'Navigator', hint: L('Pilih pendekatan dan langkah analisis', 'Choose an approach and analysis steps'), onclick: function () { P.nav.open(); } },
+      { label: L('Bahasa: ', 'Language: ') + (P.lang() === 'en' ? 'English → Indonesia' : 'Indonesia → English'), onclick: function () { A.setLang(P.lang() === 'en' ? 'id' : 'en', true); } },
+      { label: L('Pengaturan', 'Settings'), onclick: T.settings }, { label: L('Tur panduan', 'Guided tour'), onclick: function () { T.startTour(true); } },
+      { label: L('Kutip Primajana Q', 'Cite Primajana Q'), onclick: T.cite }, { label: L('Bagikan', 'Share'), onclick: T.share }, { label: L('Tentang', 'About'), onclick: T.about });
+    if (ACC.signedIn() || P.backend.auth.signedIn()) items.push({ sep: true }, { label: L('Akun saya', 'My account'), onclick: function () { T.account(); } });
+    else if (ACC.loginAvailable()) items.push({ sep: true }, { label: L('Masuk dengan Google', 'Sign in with Google'), onclick: function () { T.signIn(); } });
+    U.dropdown(anchor, items, 'Menu');
   };
+
 
   // ================================================================== Navigator (methods)
   var N = P.nav = {}, navOpen = false, navState = { tab: 'method', path: [] };

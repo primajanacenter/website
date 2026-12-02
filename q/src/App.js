@@ -340,7 +340,29 @@ var PJQ = globalThis.PJQ = globalThis.PJQ || {};
     var coder = p ? C.byId(p.coders, p.currentCoder) : null, cb = $('coderBtn');
     cb.hidden = !p; if (coder) { U.clear(cb); U.append(cb, [h('span', { class: 'dot', style: { background: coder.color } }), h('span', { text: coder.name })]); }
     if (P.tools && P.tools.renderAccount) P.tools.renderAccount();
+    A.fitTopbar();
   };
+  // Keep everything in the top bar reachable on every screen: items that do not fit move into the ⋮ menu,
+  // in this order (least important first). The tabs scroll sideways when even that is not enough.
+  var FIT_STEPS = ['#citeBtn', '#shareBtn', '#aboutBtn', '#helpBtn', '.acct-email', '#saveChip span', '#navBtn span', '#coderBtn span:last-child', '#projName', '.brand-name',
+    '#saveChip', '#coderBtn', '#navBtn', '#settingsBtn', '#langSelect', '.acct-btn .plan-badge', '.acct-btn.signin span'];
+  var MENU_ITEMS = { citeBtn: 1, shareBtn: 1, aboutBtn: 1, helpBtn: 1, navBtn: 1, settingsBtn: 1, langSelect: 1, coderBtn: 1, projName: 1 };
+  A.fitTopbar = function () {
+    var tb = document.querySelector('.topbar'); if (!tb) return;
+    tb.querySelectorAll('.tb-hide').forEach(function (e) { e.classList.remove('tb-hide'); });
+    tb.classList.remove('has-more'); tb.classList.add('fit-measure');
+    function over() { return tb.scrollWidth > tb.clientWidth + 1; }
+    if (over()) {
+      tb.classList.add('has-more');
+      for (var i = 0; i < FIT_STEPS.length && over(); i++) tb.querySelectorAll(FIT_STEPS[i]).forEach(function (e) { e.classList.add('tb-hide'); });
+    }
+    var hidden = Object.keys(MENU_ITEMS).some(function (id) { var e = $(id); return e && !e.hidden && (e.classList.contains('tb-hide') || e.offsetParent === null); });
+    tb.classList.toggle('has-more', hidden || tb.classList.contains('has-more'));
+    tb.classList.remove('fit-measure');
+    var tabs = tb.querySelector('.tabs'); if (tabs && tabs._scUpdate) tabs._scUpdate();
+  };
+  var fitRaf = 0;
+  window.addEventListener('resize', function () { if (!fitRaf) fitRaf = requestAnimationFrame(function () { fitRaf = 0; A.fitTopbar(); }); });
   function rbtn(ic, label, onclick, opts) {
     opts = opts || {};
     return h('button', { type: 'button', class: 'rbtn', disabled: opts.disabled, title: opts.tip || null, 'data-tour': opts.tour || null, onclick: onclick },
@@ -567,14 +589,18 @@ var PJQ = globalThis.PJQ = globalThis.PJQ || {};
     if (persist) P.backend.setSetting('lang', U.lang).catch(function () {});
     A.renderAll(); if (P.nav && P.nav.refresh) P.nav.refresh();
   };
-  A.setTab = function (tab) { st.tab = tab; A.renderTop(); A.renderRibbon(); };
+  A.setTab = function (tab) {
+    st.tab = tab; A.renderTop(); A.renderRibbon();
+    var b = document.querySelector('.tab.active'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    var rb = $('ribbon'); if (rb) rb.scrollLeft = 0;
+  };
 
   // ------------------------------------------------------------------ boot
   A.boot = function () {
     var lang = 'id'; try { lang = localStorage.getItem('pjq.lang') || (/^en/i.test(navigator.language || '') ? 'en' : 'id'); } catch (e) { /* ignore */ }
     U.lang = lang; $('langSelect').value = lang;
     $('topLogo').innerHTML = $('logoSvg').innerHTML;
-    U.initTips(); U.initSplitter(); U.setPane('left');
+    U.initTips(); U.initSplitter(); U.setPane('left'); U.autoScrollHints();
     document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { A.setTab(b.getAttribute('data-tab')); if (b.getAttribute('data-tab') === 'home') { st.view = st.project ? st.view : { type: 'home' }; } }); });
     $('langSelect').addEventListener('change', function () { A.setLang($('langSelect').value, true); });
     $('projName').addEventListener('click', A.renameProject);
