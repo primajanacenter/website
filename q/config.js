@@ -4,12 +4,12 @@ window.PRIMAJANA_CONFIG = {
   // 1) OAuth Client ID dari Google Cloud untuk "Masuk dengan Google" (menyimpan proyek di Google Drive pengguna).
   //    Boleh memakai Client ID yang sama dengan Primajana Stats bila keduanya di domain yang sama (primajana.com).
   //    Bila kosong: proyek hanya tersimpan di browser, login dan batas paket gratis tidak aktif (cocok untuk uji coba lokal).
-  googleClientId: '',
+  googleClientId: '25874103193-s0585438t2fsmqoh01euqhr25f9257lm.apps.googleusercontent.com',
 
   // 2) URL server Primajana Q (akun, langganan Premium, riwayat, statistik kunjungan) dari server/BACA-SAYA.md.
   //    Server ini TERPISAH dari server Primajana Stats.  Contoh: 'https://script.google.com/macros/s/XXXXXXXX/exec'
   //    Bila kosong: tanpa Area Member, tanpa Premium, tanpa statistik kunjungan.
-  serverUrl: '',
+  serverUrl: 'https://script.google.com/macros/s/AKfycbwAQLSBa779jH6eMcWS8SxfO9yIUppBSvoV-wPrDKpnpvhQh2v8LfteYCs13H0QFCw5Tw/exec',
 
   // 3) Batas paket Gratis untuk data milik pengguna sendiri (proyek contoh selalu tanpa batas).
   freeLimits: { projects: 1, sources: 3, words: 10000, mediaMinutes: 10 },
