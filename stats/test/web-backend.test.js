@@ -143,3 +143,13 @@ test('router uses browser storage when signed out', async () => {
 test('column letters', () => {
   assert.deepStrictEqual([1, 26, 27, 52, 702, 703].map(W.colLetter), ['A', 'Z', 'AA', 'AZ', 'ZZ', 'AAA']);
 });
+
+test('public auth exposes everything the app calls (sign-in, token for the account server, preload)', () => {
+  const B = W.createBackend({ clientId: 'x.apps.googleusercontent.com' });
+  for (const k of ['available', 'signedIn', 'email', 'remembered', 'signIn', 'signOut', 'mode', 'getToken', 'preload']) assert.ok(k in B.auth && B.auth[k] !== undefined, 'auth.' + k);
+  for (const k of ['signedIn', 'email', 'signIn', 'signOut', 'getToken', 'preload']) assert.strictEqual(typeof B.auth[k], 'function', 'auth.' + k + ' is a function');
+  // every auth.<name>( call in App.html must exist on the public auth object
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'App.html'), 'utf8');
+  const used = new Set([...src.matchAll(/P\.api\.auth\.([a-zA-Z]+)\(/g)].map(m => m[1]).concat([...src.matchAll(/\ba\.(getToken|signIn|signOut|signedIn|email|preload|remembered)\(/g)].map(m => m[1])));
+  for (const k of used) if (['then', 'catch'].indexOf(k) < 0) assert.strictEqual(typeof B.auth[k], 'function', 'App.html calls auth.' + k + '()');
+});

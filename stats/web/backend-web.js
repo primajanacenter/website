@@ -349,7 +349,7 @@
     }
     var B = {
       auth: {
-        available: auth.available, preload: auth.preload,
+        available: auth.available, preload: auth.preload, getToken: auth.getToken,
         signedIn: auth.signedIn, email: auth.email, remembered: auth.remembered,
         signIn: function () { return auth.signIn().then(function (e) { google = null; return e; }); },
         signOut: function () { auth.signOut(); google = null; },

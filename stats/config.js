@@ -4,12 +4,12 @@ window.PRIMAJANA_CONFIG = {
   // 1) OAuth Client ID dari Google Cloud untuk "Masuk dengan Google" (wajib untuk mengunggah dataset sendiri).
   //    Contoh: '1234567890-abcdefg.apps.googleusercontent.com'. Panduan: docs/WEBSITE.md
   //    Bila kosong: login dan batas paket gratis tidak aktif (cocok untuk uji coba lokal).
-  googleClientId: '25874103193-s0585438t2fsmqoh01euqhr25f9257lm.apps.googleusercontent.com',
+  googleClientId: '',
 
   // 2) URL server Primajana (akun, langganan Premium, riwayat, statistik kunjungan) dari server/BACA-SAYA.md.
   //    Contoh: 'https://script.google.com/macros/s/XXXXXXXX/exec'
   //    Bila kosong: tanpa Area Member, tanpa Premium, tanpa statistik kunjungan.
-  serverUrl: 'https://script.google.com/macros/s/AKfycbwEWeYcqLvliA3KAtuE7kEz2tmFsxR5LbZ6BDGo8mwVx6LyNIfwJNujA1BAy8PbGR8U/exec',
+  serverUrl: '',
 
   // 3) Batas baris paket gratis. Dataset sampai sekian baris (dan semua data contoh) gratis untuk semua uji dan peta.
   freeRows: 30,
