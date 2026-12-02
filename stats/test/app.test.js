@@ -303,6 +303,9 @@ for (const lang of ['id', 'en']) {
       const script = pkg.files.find(f => /\.R$/.test(f.name)).text;
       assert.ok(!/undefined|NaN|\[object Object\]/.test(script), name + ': bad text in script');
       assert.ok(rBalanced(script), name + ': unbalanced brackets in R script');
+      assert.ok(!/[^\x00-\x7f]/.test(script), name + ': R script must be pure ASCII (parses in every locale)');
+      assert.ok(/tryCatch\(withAutoprint\(\{/.test(script) && /\}, echo = FALSE\), error = \.catat_gagal\)/.test(script), name + ': analysis not wrapped in error handler');
+      assert.ok(!/install\.packages\(baru\)/.test(script), name + ': package install without repository');
       assert.ok(/## (Analisis|Analysis) 1\./.test(script), name + ': no section');
       assert.ok(!/(tidak dapat dibuat|could not be generated)/.test(script), name + ': template failed: ' + (script.match(/(tidak dapat dibuat|could not be generated)[^\n]*/) || [''])[0]);
       assert.ok(/(Langkah|Step) 1\.1\./.test(script), name + ': no steps');

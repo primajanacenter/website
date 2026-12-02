@@ -1140,8 +1140,10 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       'lisa <- spdep::localmoran(sp$nilai, lw, zero.policy = TRUE, mlvar = FALSE)   # mlvar = FALSE: pembagi n - 1 seperti PySAL dan aplikasi',
       'z <- sp$nilai - mean(sp$nilai); lag <- spdep::lag.listw(lw, z, zero.policy = TRUE)',
       'kuadran <- ifelse(z > 0 & lag > 0, "Tinggi-Tinggi", ifelse(z < 0 & lag > 0, "Rendah-Tinggi", ifelse(z < 0 & lag < 0, "Rendah-Rendah", "Tinggi-Rendah")))',
-      'set.seed(4242); lisa_p <- spdep::localmoran_perm(sp$nilai, lw, nsim = ' + perms + ', zero.policy = TRUE)[, "Pr(z != E(Ii)) Sim"]',
-      'sp$lisa <- ifelse(lisa_p < 0.05, kuadran, "Tidak bermakna"); table(sp$lisa)',
+      'set.seed(4242); lp <- spdep::localmoran_perm(sp$nilai, lw, nsim = ' + perms + ', zero.policy = TRUE)',
+      'kol <- grep("Sim", colnames(lp), fixed = TRUE); kol <- c(kol[grepl("!=", colnames(lp)[kol], fixed = TRUE)], kol)[1]   # nama kolom berbeda antarversi spdep',
+      'lisa_p <- lp[, kol]',
+      'sp$lisa <- factor(ifelse(lisa_p < 0.05, kuadran, "Tidak bermakna"), levels = c("Tinggi-Tinggi", "Tinggi-Rendah", "Rendah-Tinggi", "Rendah-Rendah", "Tidak bermakna")); table(sp$lisa)',
       'plot(sp["lisa"], pal = c("#d7191c", "#fdae61", "#abd9e9", "#2c7bb6", "#eceff2"), main = "LISA")']);
     var rows = c.allRows(['m', 'v']);
     function g(lbl) { var r = rows.filter(function (x) { return x.m === lbl; })[0]; return r ? r.v : undefined; }
@@ -1201,20 +1203,47 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       '# ' + L('Setiap langkah diikuti cek(): baris "SAMA" berarti angka R sama dengan angka Primajana Stats.', 'Each step is followed by cek(): "SAMA" (same) means R agrees with Primajana Stats.'),
       '# ' + L('Kutip: ', 'Cite: ') + ab.citations().apa, bar, '');
     R.push('## ' + L('Langkah 0. Paket R yang dibutuhkan (dipasang otomatis bila belum ada)', 'Step 0. Required R packages (installed automatically if missing)'));
-    if (pkgs.length) R.push('paket <- ' + vec(pkgs), 'baru <- paket[!paket %in% rownames(installed.packages())]', 'if (length(baru)) install.packages(baru)', 'invisible(lapply(paket, library, character.only = TRUE))');
-    else R.push('# ' + L('Tidak ada paket tambahan; semua memakai R dasar.', 'No extra packages; base R only.'));
+    R.push('if (getRversion() < "3.4.0") stop(' + q(L('Skrip ini memerlukan R versi 3.4 atau lebih baru. Versi Anda: ', 'This script needs R 3.4 or newer. Your version: ')) + ', getRversion())',
+      'options(warn = 1)');
+    if (pkgs.length) R.push('paket <- ' + vec(pkgs),
+      '.pasang <- function(p) {',
+      '  if (requireNamespace(p, quietly = TRUE)) return(TRUE)',
+      '  repo <- getOption("repos"); if (is.null(repo) || !length(repo) || any(repo == "@CRAN@")) repo <- c(CRAN = "https://cloud.r-project.org")',
+      '  message(' + q(L('Memasang paket ', 'Installing package ')) + ', p, " ...")',
+      '  tryCatch(utils::install.packages(p, repos = repo), error = function(e) message("  ", conditionMessage(e)))',
+      '  requireNamespace(p, quietly = TRUE)',
+      '}',
+      '.paket_ok <- vapply(paket, .pasang, logical(1))',
+      'for (p in paket[.paket_ok]) suppressPackageStartupMessages(library(p, character.only = TRUE))',
+      'if (any(!.paket_ok)) message(' + q(L('Paket belum dapat dipasang: ', 'Packages that could not be installed: ')) + ', paste(paket[!.paket_ok], collapse = ", "), ' + q(L('. Analisis yang memerlukannya dilewati; analisis lain tetap berjalan.', '. Analyses that need them are skipped; the others still run.')) + ')',
+      pkgs.indexOf('sf') >= 0 ? 'if (isTRUE(.paket_ok["sf"]) && exists("sf_use_s2", envir = asNamespace("sf"))) suppressMessages(sf::sf_use_s2(FALSE))   # geometri datar, sama dengan aplikasi' : null);
+    else R.push('# ' + L('Tidak ada paket tambahan; semua memakai R dasar.', 'No extra packages; base R only.'), '.paket_ok <- logical(0)');
+    R = R.filter(function (x) { return x !== null; });
     R.push('', '## ' + L('Langkah 0b. Fungsi bantu', 'Step 0b. Helper functions'),
       '.hasil_cek <- data.frame(bagian = character(0), label = character(0), r = numeric(0), primajana = numeric(0), sama = logical(0))',
       '.bagian <- ""',
       'cek <- function(label, r, app, tol = 1e-6) {',
-      '  r <- suppressWarnings(as.numeric(r)[1]); ok <- isTRUE(abs(r - app) <= tol * max(1, abs(app)))',
+      '  r <- tryCatch(suppressWarnings(as.numeric(r)[1]), error = function(e) NA_real_)   # ' + L('angka yang tidak dapat diambil dicatat sebagai BEDA, skrip tetap berjalan', 'a value that cannot be read is recorded as different; the script keeps going'),
+      '  if (!length(r)) r <- NA_real_; ok <- isTRUE(abs(r - app) <= tol * max(1, abs(app)))',
       '  cat(sprintf("  %-46s R = %-16s Primajana = %-16s %s\\n", substr(label, 1, 46), format(signif(r, 10)), format(signif(app, 10)), if (ok) "SAMA" else "BEDA"))',
-      '  .hasil_cek[nrow(.hasil_cek) + 1, ] <<- list(.bagian, label, r, app, ok); invisible(ok)',
-      '}');
+      '  .hasil_cek <<- rbind(.hasil_cek, data.frame(bagian = .bagian, label = label, r = r, primajana = app, sama = ok, stringsAsFactors = FALSE)); invisible(ok)',
+      '}',
+      '# ' + L('Setiap analisis dijalankan terpisah: bila satu gagal, pesannya dicatat dan analisis berikutnya tetap berjalan.', 'Each analysis runs on its own: if one fails, the message is recorded and the next one still runs.'),
+      '.gagal <- data.frame(bagian = character(0), pesan = character(0), stringsAsFactors = FALSE)',
+      '.perlu <- function(p) { kurang <- p[!vapply(p, requireNamespace, logical(1), quietly = TRUE)]',
+      '  if (length(kurang)) stop(' + q(L('paket belum terpasang: ', 'package not installed: ')) + ', paste(kurang, collapse = ", "), call. = FALSE) }',
+      '.catat_gagal <- function(e) { .gagal <<- rbind(.gagal, data.frame(bagian = .bagian, pesan = conditionMessage(e), stringsAsFactors = FALSE))',
+      '  message("\\n", ' + q(L('GAGAL di analisis ', 'FAILED in analysis ')) + ', .bagian, ": ", conditionMessage(e)) }');
     help.forEach(function (h) { R.push(''); R = R.concat(HELP[h]); });
     if (hasData) {
       var cls = ds.vars.map(function (v) { return v.type === 'continuous' ? '"numeric"' : '"character"'; });
       R.push('', '## ' + L('Langkah 1. Baca data', 'Step 1. Read the data'),
+        '# ' + L('Folder kerja diarahkan ke folder skrip ini bila berkas data belum ditemukan.', 'The working folder is moved to this script\'s folder if the data file is not found.'),
+        'if (!file.exists(' + q(dataName) + ')) {',
+        '  .lokasi <- tryCatch(dirname(normalizePath(sys.frames()[[1]]$ofile)), error = function(e) NULL)',
+        '  if (!is.null(.lokasi) && file.exists(file.path(.lokasi, ' + q(dataName) + '))) setwd(.lokasi)',
+        '}',
+        'if (!file.exists(' + q(dataName) + ')) stop(' + q(L('Berkas ' + dataName + ' tidak ditemukan di folder kerja ', 'File ' + dataName + ' not found in the working folder ')) + ', getwd(), ' + q(L('. Buka berkas .Rproj hasil ekstrak zip, atau jalankan setwd() ke folder tersebut.', '. Open the .Rproj file from the extracted zip, or setwd() to that folder.')) + ', call. = FALSE)',
         '# ' + L('Data hilang ditulis sebagai sel kosong; angka desimal memakai titik.', 'Missing values are empty cells; decimals use a dot.'),
         'd <- read.csv(' + q(dataName) + ', na.strings = "", check.names = FALSE, stringsAsFactors = FALSE, fileEncoding = "UTF-8-BOM",',
         '              colClasses = c(' + cls.join(', ') + '))');
@@ -1226,7 +1255,11 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       R.push('str(d)');
     }
     sections.forEach(function (s, i) {
-      R.push('', '', bar, '## ' + L('Analisis ', 'Analysis ') + s.n + '. ' + s.title, bar, '.bagian <- ' + q(s.n + '. ' + s.title));
+      R.push('', '', bar, '## ' + L('Analisis ', 'Analysis ') + s.n + '. ' + s.title, bar, '.bagian <- ' + q(s.n + '. ' + s.title),
+        'options(contrasts = c("contr.treatment", "contr.poly"))   # ' + L('pengaturan bawaan R di awal setiap analisis', 'R defaults at the start of every analysis'));
+      var wrapped = s.c.steps.length > 0;
+      if (wrapped) R.push('tryCatch(withAutoprint({', s.c.pkgs.length ? '.perlu(' + vec(s.c.pkgs) + ')' : null);
+      R = R.filter(function (x) { return x !== null; });
       var headDone = false;
       function cekLines(list) {
         if (!list.length) return;
@@ -1239,6 +1272,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
         if (cks.length) { R.push('# ' + L('Bandingkan dengan hasil Primajana Stats', 'Compare with Primajana Stats')); cekLines(cks); }
       });
       cekLines(s.c.checks.filter(function (ck) { return ck.step < 0 || ck.step >= s.c.steps.length; }));
+      if (wrapped) R.push('}, echo = FALSE), error = .catat_gagal)');
       s.c.notes.forEach(function (nt) { R.push('# ' + L('Catatan: ', 'Note: ') + nt); });
       var ip = (s.inst.result && s.inst.result.interp) || [];
       if (ip.length) { R.push('', '# ' + L('Interpretasi dari Primajana Stats:', 'Interpretation from Primajana Stats:')); ip.forEach(function (x) { wrap(x.text, 100).forEach(function (l) { R.push('#   ' + l); }); }); }
@@ -1246,8 +1280,10 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     R.push('', '', bar, '## ' + L('Ringkasan pengecekan', 'Summary of checks'), bar,
       'cat(sprintf("\\n%d dari %d angka sama dengan Primajana Stats.\\n", sum(.hasil_cek$sama), nrow(.hasil_cek)))',
       'if (any(!.hasil_cek$sama)) print(.hasil_cek[!.hasil_cek$sama, ])',
+      'if (nrow(.gagal)) { cat(' + q(L('\nAnalisis yang gagal dijalankan:\n', '\nAnalyses that failed:\n')) + '); print(.gagal)',
+      '  cat(' + q(L('Kirim pesan di atas beserta keluaran sessionInfo() berikut ke pengembang bila perlu bantuan.\n', 'Send the messages above with the sessionInfo() output below to the developer if you need help.\n')) + '); print(sessionInfo()) }',
       '# ' + L('Kutip R dan paket yang dipakai: citation(); citation("nama_paket")', 'Cite R and packages: citation(); citation("package")'), '');
-    var script = R.join('\n');
+    var script = asciiR(R.join('\n'));
     // ---- guide (Word)
     var blocks = guideBlocks(state, sections, pkgs, { data: hasData ? dataName : null, script: scriptName, files: files.map(function (f) { return f.name; }), base: base });
     var proj = 'Version: 1.0\n\nRestoreWorkspace: No\nSaveWorkspace: No\nAlwaysSaveHistory: Default\n\nEnableCodeIndexing: Yes\nUseSpacesForTab: Yes\nNumSpacesForTab: 2\nEncoding: UTF-8\n\nRnwWeave: Sweave\nLaTeX: pdfLaTeX\n';
@@ -1262,6 +1298,26 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     out = out.concat(files);
     return { files: out, guide: { title: L('Panduan migrasi ke RStudio', 'Guide: migrating to RStudio'), subtitle: (ds && ds.name ? ds.name + ' · ' : '') + stamp + ' · Primajana Stats ' + ab.version, blocks: blocks }, base: base,
       nChecks: sections.reduce(function (a, s) { return a + s.c.checks.length; }, 0), nSections: sections.length };
+  }
+  // Make the script pure ASCII so it parses in every R version and locale (older Windows R reads scripts as Latin-1):
+  // comments are transliterated, non-ASCII characters inside strings become \uXXXX escapes (exactly the same text in R).
+  var TR = { '\u2013': '-', '\u2014': '-', '\u2212': '-', '\u00d7': 'x', '\u00b2': '2', '\u00b3': '3', '\u2080': '0', '\u2081': '1', '\u209b': 's', '\u03c7': 'chi', '\u03b7': 'eta', '\u03b1': 'alpha', '\u03b2': 'beta', '\u03c1': 'rho', '\u03b5': 'eps', '\u039b': 'Lambda', '\u0394': 'Delta', '\u03bc': 'mu', '\u03c3': 'sigma', '\u00b1': '+/-', '\u2265': '>=', '\u2264': '<=', '\u2260': '!=', '\u00b7': '.', '\u2032': "'", '\u2019': "'", '\u2018': "'", '\u201c': '"', '\u201d': '"', '\u2026': '...', '\u00a0': ' ', '\ufeff': '' };
+  function translit(s) { return s.replace(/[^\x00-\x7f]/g, function (ch) { if (TR[ch] !== undefined) return TR[ch]; var b = ch.normalize ? ch.normalize('NFKD').replace(/[^\x00-\x7f]/g, '') : ''; return b || '?'; }); }
+  function esc(ch) { var cp = ch.codePointAt(0); return cp > 0xffff ? '\\U{' + cp.toString(16) + '}' : '\\u' + ('000' + cp.toString(16)).slice(-4); }
+  function asciiR(src) {
+    var out = '', i = 0, n = src.length;
+    while (i < n) {
+      var ch = src[i];
+      if (ch === '#') { var j = src.indexOf('\n', i); if (j < 0) j = n; out += translit(src.slice(i, j)); i = j; continue; }
+      if (ch === '"' || ch === "'") {
+        var qch = ch; out += ch; i++;
+        while (i < n && src[i] !== qch) { if (src[i] === '\\') { out += src[i] + (src[i + 1] || ''); i += 2; continue; } var cp = src.codePointAt(i), c2 = String.fromCodePoint(cp); out += cp > 127 ? esc(c2) : c2; i += c2.length; }
+        if (i < n) { out += src[i]; i++; } continue;
+      }
+      if (ch === '`') { var k = src.indexOf('`', i + 1); if (k < 0) k = n - 1; out += src.slice(i, k + 1); i = k + 1; continue; }   // non-syntactic names are kept as written
+      out += ch.charCodeAt(0) > 127 ? translit(ch) : ch; i++;
+    }
+    return out;
   }
   function wrap(s, w) { var words = String(s).split(/\s+/), out = [], cur = ''; words.forEach(function (x) { if ((cur + ' ' + x).trim().length > w) { out.push(cur.trim()); cur = x; } else cur += ' ' + x; }); if (cur.trim()) out.push(cur.trim()); return out; }
 
@@ -1325,7 +1381,9 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     [[L('Paket gagal terpasang', 'A package fails to install'), L('Pastikan internet tersambung, lalu jalankan install.packages("nama_paket") secara manual. Di Windows, tutup lalu buka ulang RStudio bila muncul pesan bahwa paket sedang dipakai.', 'Check the internet connection and run install.packages("package") by hand. On Windows, restart RStudio if a package is reported as in use.')],
       [L('Berkas data tidak ditemukan', 'Data file not found'), L('Buka skrip melalui berkas .Rproj agar folder kerja benar, atau pilih Session > Set Working Directory > To Source File Location.', 'Open the script through the .Rproj file so the working folder is right, or choose Session > Set Working Directory > To Source File Location.')],
       [L('Ada baris BEDA', 'Some checks say BEDA'), L('Periksa apakah data atau isian analisis di aplikasi sudah berubah setelah paket ini dibuat. Buat ulang paket dari aplikasi bila perlu. Untuk model iteratif (binomial negatif, multinomial, Cox), selisih kecil di desimal ke-5 masih wajar.', 'Check whether the data or settings changed in the app after this package was made, and recreate it if needed. For iterative models (negative binomial, multinomial, Cox), small differences in the 5th decimal are expected.')],
-      [L('Huruf atau simbol aneh', 'Odd characters'), L('Pilih File > Reopen with Encoding > UTF-8 di RStudio.', 'Choose File > Reopen with Encoding > UTF-8 in RStudio.')]].forEach(function (x) { h(x[0], 3); p(x[1]); });
+      [L('Ada analisis yang GAGAL', 'An analysis FAILED'), L('Setiap analisis dijalankan terpisah. Bila satu gagal, R menulis GAGAL beserta pesannya, lalu tetap melanjutkan analisis berikutnya. Di akhir skrip ada daftar analisis yang gagal dan keluaran sessionInfo(); kirimkan keduanya ke pengembang bila perlu bantuan.', 'Each analysis runs on its own. If one fails, R prints FAILED with the message and carries on with the next one. The end of the script lists the failed analyses and the sessionInfo() output; send both to the developer if you need help.')],
+      [L('Paket peta (sf, spdep) gagal di Linux', 'Map packages (sf, spdep) fail on Linux'), L('Paket sf memerlukan pustaka sistem GDAL, GEOS, PROJ, dan UDUNITS. Di Ubuntu/Debian pasang dulu: sudo apt install libgdal-dev libgeos-dev libproj-dev libudunits2-dev, lalu jalankan ulang skrip. Di Windows dan macOS, paket ini terpasang langsung tanpa langkah tambahan.', 'Package sf needs the GDAL, GEOS, PROJ and UDUNITS system libraries. On Ubuntu/Debian install them first: sudo apt install libgdal-dev libgeos-dev libproj-dev libudunits2-dev, then run the script again. On Windows and macOS the package installs directly.')],
+      [L('Versi R', 'R version'), L('Skrip memerlukan R 3.4 atau lebih baru dan hanya memakai karakter ASCII, sehingga dapat dibaca di semua sistem operasi dan pengaturan bahasa. Versi R terbaru tetap disarankan agar paket dapat dipasang dalam bentuk biner.', 'The script needs R 3.4 or newer and uses ASCII characters only, so it reads correctly on every operating system and language setting. A recent R is still recommended so packages install as binaries.')]].forEach(function (x) { h(x[0], 3); p(x[1]); });
     h((nH + 2) + L('. Mengutip', '. Citing'));
     p(L('Bila hasil dilaporkan, kutip Primajana Stats dan R beserta paket yang dipakai. Sitasi R dan paket dapat dicetak di R dengan citation() dan citation("nama_paket").', 'When reporting, cite Primajana Stats and R with the packages used. Print the R and package citations with citation() and citation("package").'));
     p(P.about.citations().apa, 'Apa');
