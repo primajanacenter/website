@@ -7,7 +7,7 @@
   <meta property="og:description" content="Analisis statistik untuk penelitian kesehatan · Statistical analysis for health research">
   <meta name="theme-color" content="#0b7a75">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2231%22%20fill%3D%22%230b7a75%22%2F%3E%3Cpath%20d%3D%22M9%2033H19L23%2025L28%2041L34%2016L39%2036L42%2030H55%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
-  <meta name="generator" content="Primajana Stats 4.2.0">
+  <meta name="generator" content="Primajana Stats 4.3.0">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Primajana Stats</title>
@@ -64,8 +64,27 @@
   /* layout */
   .main { flex: 1; display: flex; min-height: 0; }
   .main.drop { outline: 3px dashed var(--teal); outline-offset: -8px; }
-  .left { width: 48%; min-width: 320px; border-right: 1px solid var(--line); background: var(--white); display: flex; flex-direction: column; min-height: 0; }
+  .left { width: var(--left-w, 48%); min-width: 260px; flex: none; border-right: 1px solid var(--line); background: var(--white); display: flex; flex-direction: column; min-height: 0; }
   .right { flex: 1; overflow: auto; padding: 14px 18px 40px; min-width: 0; }
+  /* resizable panels, as in RStudio */
+  .splitter { flex: none; width: 10px; margin: 0 -5px; position: relative; z-index: 6; cursor: col-resize; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; touch-action: none; outline: none; }
+  .splitter::before { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .15s; }
+  .splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background: var(--teal); }
+  .split-grip { position: relative; width: 4px; height: 30px; border-radius: 2px; background: repeating-linear-gradient(#b3bfcc 0 2px, transparent 2px 4px); }
+  .split-btn { position: relative; width: 18px; height: 24px; padding: 0; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s, border-color .15s; box-shadow: 0 1px 2px rgba(16,32,48,.08); }
+  .split-btn svg { width: 10px; height: 10px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .split-btn:hover { border-color: var(--teal); } .split-btn:hover svg { stroke: var(--teal-d); }
+  .splitter:hover .split-btn, .splitter:focus-visible .split-btn, body.split-collapsed .split-btn { opacity: 1; }
+  .split-btn[hidden] { display: none; }
+  body.split-drag, body.split-drag * { cursor: col-resize !important; user-select: none !important; }
+  body.split-drag iframe, body.split-drag .right, body.split-drag .left { pointer-events: none; }
+  @media (min-width: 821px) {
+    body.left-hidden .left { display: none; }
+    body.left-hidden .splitter { margin-left: 0; }
+    body.right-hidden .right { display: none; }
+    body.right-hidden .left { flex: 1; width: auto; border-right: 0; }
+    body.right-hidden .splitter { margin-right: 0; }
+  }
   #dataView, #optionsView { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #optionsView { overflow: auto; padding: 14px 18px 30px; }
   
@@ -510,6 +529,7 @@
     .pane-switch .count:not(:empty) { background: var(--teal); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; min-width: 18px; }
     .main { flex-direction: column; }
     .left { width: 100%; min-width: 0; border-right: 0; flex: 1; }
+    .splitter { display: none; }
     .right { flex: 1; padding: 10px 10px 30px; }
     body.pane-left .right { display: none; }
     body.pane-right .left { display: none; }
@@ -727,6 +747,11 @@
       <div id="dataView"></div>
       <div id="optionsView" hidden></div>
     </section>
+    <div class="splitter noprint" id="splitter" role="separator" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" tabindex="0" data-i18n-title="split.tip">
+      <button type="button" class="split-btn" id="splitLeftBtn" tabindex="-1"><svg viewBox="0 0 12 12"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>
+      <span class="split-grip"></span>
+      <button type="button" class="split-btn" id="splitRightBtn" tabindex="-1"><svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></button>
+    </div>
     <section class="right" aria-label="Results">
       <div class="results-tools noprint" id="resultsTools" hidden>
         <div class="order-switch" id="orderSwitch"></div>
@@ -756,7 +781,7 @@
   <script src="config.js"></script>
 <script>
 window.PRIMAJANA_CONFIG = window.PRIMAJANA_CONFIG || {};
-window.PRIMAJANA_CONFIG.version = window.PRIMAJANA_CONFIG.version || "4.2.0";
+window.PRIMAJANA_CONFIG.version = window.PRIMAJANA_CONFIG.version || "4.3.0";
 /*
  * Primajana Stats — backend for the stand-alone website (GitHub Pages etc.).
  *
@@ -5924,6 +5949,13 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
 (function (P) {
   'use strict';
   var T = {
+    // ---- resizable panels (v4.3)
+    'split.tip': ['Seret untuk mengatur lebar panel data dan panel hasil. Klik dua kali untuk mengembalikan ukuran semula.', 'Drag to set the width of the data and results panels. Double-click to restore the default size.'],
+    'split.maxRight': ['Perlebar panel hasil (Ctrl+Shift+2)', 'Widen the results panel (Ctrl+Shift+2)'],
+    'split.maxLeft': ['Perlebar panel data (Ctrl+Shift+1)', 'Widen the data panel (Ctrl+Shift+1)'],
+    'split.restore': ['Tampilkan kedua panel (Ctrl+Shift+0)', 'Show both panels (Ctrl+Shift+0)'],
+    'tour.m.split.t': ['Atur lebar panel', 'Resize the panels'],
+    'tour.m.split.d': ['Seret garis pemisah ini ke kiri atau ke kanan untuk mengatur lebar panel data dan panel hasil, seperti di RStudio. Tombol di garis pemisah memperlebar salah satu panel sepenuhnya, dan klik dua kali mengembalikan ukuran semula. Pintasan: Ctrl+Shift+1 untuk panel data, Ctrl+Shift+2 untuk panel hasil, Ctrl+Shift+0 untuk keduanya. Ukuran yang dipilih diingat di perangkat ini.', 'Drag this divider left or right to set the width of the data and results panels, as in RStudio. The buttons on the divider widen one panel fully, and a double-click restores the default size. Shortcuts: Ctrl+Shift+1 for the data panel, Ctrl+Shift+2 for results, Ctrl+Shift+0 for both. Your choice is remembered on this device.'],
     // ---- accounts, plans, free tier (v4.2)
     'login.title': ['Masuk ke Primajana Stats', 'Sign in to Primajana Stats'],
     'login.why': ['Masuk dengan akun Google untuk menyimpan data dan hasil analisis di akunmu.', 'Sign in with your Google account to keep your data and results in your account.'],
@@ -6122,7 +6154,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
   var cfg = (typeof window !== 'undefined' && window.PRIMAJANA_CONFIG) || {};
   var about = {
     name: 'Primajana Stats',
-    version: '4.2.0',
+    version: '4.3.0',
     released: '2026-12-01',
     year: 2026,
     author: { family: 'Harjana', given: 'N. P. A.', initials: 'NPA', full: 'N. P. A. Harjana', fullName: 'Ngakan Putu Anom Harjana',
@@ -6362,7 +6394,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
   <script>
 /* Generated by test/make_validation.js from the reference tests. Do not edit. */
 var PJS = (typeof PJS !== 'undefined') ? PJS : {};
-PJS.validation = {"version":"4.2.0","total":1403,"worst":0.00016271449985394426,"rows":[{"id":"Distribusi peluang (normal, t, χ², F, beta, gamma)","en":"Probability distributions (normal, t, χ², F, beta, gamma)","ref":"SciPy","n":6,"max":2.9349048309837513e-13},{"id":"Statistik deskriptif dan uji Shapiro-Wilk","en":"Descriptives and Shapiro-Wilk test","ref":"SciPy","n":10,"max":1.3988810110276972e-14},{"id":"Uji t, Levene, Mann-Whitney, Wilcoxon","en":"t-tests, Levene, Mann-Whitney, Wilcoxon","ref":"SciPy","n":17,"max":6.494804694057166e-15},{"id":"ANOVA, Welch ANOVA, Kruskal-Wallis","en":"ANOVA, Welch ANOVA, Kruskal-Wallis","ref":"SciPy, statsmodels","n":7,"max":2.10314737935409e-15},{"id":"Chi-square, Fisher, tabel 2×2, IK Wilson","en":"Chi-square, Fisher, 2×2 tables, Wilson CI","ref":"SciPy, statsmodels","n":13,"max":5.233251947511077e-16},{"id":"Kurva ROC, AUC, SE DeLong","en":"ROC curve, AUC, DeLong SE","ref":"scikit-learn, DeLong (1988)","n":2,"max":1.1102230246251565e-16},{"id":"Korelasi Pearson dan Spearman","en":"Pearson and Spearman correlation","ref":"SciPy","n":4,"max":9.71445146547012e-16},{"id":"Regresi linear berganda","en":"Multiple linear regression","ref":"statsmodels","n":12,"max":5.747225470711366e-15},{"id":"Regresi logistik biner","en":"Binary logistic regression","ref":"statsmodels","n":12,"max":9.90251461117221e-10},{"id":"Kaplan-Meier dan uji log-rank","en":"Kaplan-Meier and log-rank test","ref":"lifelines","n":109,"max":3.219646771412954e-15},{"id":"Regresi Poisson dengan offset","en":"Poisson regression with offset","ref":"statsmodels","n":9,"max":9.226119868088745e-12},{"id":"Regresi binomial negatif (NB2)","en":"Negative binomial regression (NB2)","ref":"statsmodels","n":8,"max":0.000013474243528488472},{"id":"Regresi logistik ordinal","en":"Ordinal logistic regression","ref":"statsmodels OrderedModel","n":8,"max":1.6846249673019287e-8},{"id":"Regresi logistik multinomial","en":"Multinomial logistic regression","ref":"statsmodels MNLogit","n":14,"max":1.696424224538782e-10},{"id":"ANOVA faktorial dan ANCOVA (JK tipe III)","en":"Factorial ANOVA and ANCOVA (type III SS)","ref":"statsmodels anova_lm","n":7,"max":1.0413084667003862e-14},{"id":"ANOVA berulang, Mauchly, Friedman","en":"Repeated-measures ANOVA, Mauchly, Friedman","ref":"pingouin, SciPy","n":9,"max":0.00016271449985394426},{"id":"Regresi Cox (Efron)","en":"Cox regression (Efron)","ref":"lifelines","n":6,"max":6.118197219961985e-7},{"id":"Tabel kehidupan aktuarial","en":"Actuarial life table","ref":"perhitungan rujukan / reference calculation","n":16,"max":0},{"id":"Besar sampel dan power","en":"Sample size and power","ref":"statsmodels","n":1,"max":1.6331380692236053e-13},{"id":"Analisis faktor/PCA, KMO, Bartlett, varimax","en":"Factor analysis/PCA, KMO, Bartlett, varimax","ref":"factor_analyzer, NumPy","n":32,"max":0.000004364229618879223},{"id":"Klaster K-means","en":"K-means clustering","ref":"scikit-learn","n":1,"max":2.27540708720858e-16},{"id":"Analisis diskriminan","en":"Discriminant analysis","ref":"scikit-learn","n":2,"max":1.1102230246251565e-16},{"id":"Analisis mediasi (Sobel)","en":"Mediation analysis (Sobel)","ref":"statsmodels","n":5,"max":3.885780586188048e-16},{"id":"Mantel-Haenszel dan Breslow-Day","en":"Mantel-Haenszel and Breslow-Day","ref":"statsmodels StratifiedTable","n":8,"max":8.801952716300218e-16},{"id":"Angka insidensi, standardisasi, SMR","en":"Incidence rates, standardisation, SMR","ref":"SciPy, perhitungan rujukan","n":9,"max":3.673155021610042e-13},{"id":"Model SEIR","en":"SEIR model","ref":"SciPy solve_ivp","n":10,"max":2.846878469076053e-9},{"id":"Harapan hidup, DALY, Markov, dampak anggaran","en":"Life expectancy, DALY, Markov, budget impact","ref":"perhitungan rujukan / reference calculation","n":16,"max":1.915757082321088e-16},{"id":"Efektivitas biaya (frontier, dominasi)","en":"Cost-effectiveness (frontier, dominance)","ref":"perhitungan rujukan / reference calculation","n":2,"max":0},{"id":"Bobot queen, Moran's I, LISA, Getis-Ord Gi*","en":"Queen weights, Moran's I, LISA, Getis-Ord Gi*","ref":"PySAL esda, libpysal","n":1036,"max":1.4894107522848052e-14},{"id":"Klasifikasi peta (kuantil, Jenks)","en":"Map classification (quantile, Jenks)","ref":"mapclassify","n":12,"max":0}]};
+PJS.validation = {"version":"4.3.0","total":1403,"worst":0.00016271449985394426,"rows":[{"id":"Distribusi peluang (normal, t, χ², F, beta, gamma)","en":"Probability distributions (normal, t, χ², F, beta, gamma)","ref":"SciPy","n":6,"max":2.9349048309837513e-13},{"id":"Statistik deskriptif dan uji Shapiro-Wilk","en":"Descriptives and Shapiro-Wilk test","ref":"SciPy","n":10,"max":1.3988810110276972e-14},{"id":"Uji t, Levene, Mann-Whitney, Wilcoxon","en":"t-tests, Levene, Mann-Whitney, Wilcoxon","ref":"SciPy","n":17,"max":6.494804694057166e-15},{"id":"ANOVA, Welch ANOVA, Kruskal-Wallis","en":"ANOVA, Welch ANOVA, Kruskal-Wallis","ref":"SciPy, statsmodels","n":7,"max":2.10314737935409e-15},{"id":"Chi-square, Fisher, tabel 2×2, IK Wilson","en":"Chi-square, Fisher, 2×2 tables, Wilson CI","ref":"SciPy, statsmodels","n":13,"max":5.233251947511077e-16},{"id":"Kurva ROC, AUC, SE DeLong","en":"ROC curve, AUC, DeLong SE","ref":"scikit-learn, DeLong (1988)","n":2,"max":1.1102230246251565e-16},{"id":"Korelasi Pearson dan Spearman","en":"Pearson and Spearman correlation","ref":"SciPy","n":4,"max":9.71445146547012e-16},{"id":"Regresi linear berganda","en":"Multiple linear regression","ref":"statsmodels","n":12,"max":5.747225470711366e-15},{"id":"Regresi logistik biner","en":"Binary logistic regression","ref":"statsmodels","n":12,"max":9.90251461117221e-10},{"id":"Kaplan-Meier dan uji log-rank","en":"Kaplan-Meier and log-rank test","ref":"lifelines","n":109,"max":3.219646771412954e-15},{"id":"Regresi Poisson dengan offset","en":"Poisson regression with offset","ref":"statsmodels","n":9,"max":9.226119868088745e-12},{"id":"Regresi binomial negatif (NB2)","en":"Negative binomial regression (NB2)","ref":"statsmodels","n":8,"max":0.000013474243528488472},{"id":"Regresi logistik ordinal","en":"Ordinal logistic regression","ref":"statsmodels OrderedModel","n":8,"max":1.6846249673019287e-8},{"id":"Regresi logistik multinomial","en":"Multinomial logistic regression","ref":"statsmodels MNLogit","n":14,"max":1.696424224538782e-10},{"id":"ANOVA faktorial dan ANCOVA (JK tipe III)","en":"Factorial ANOVA and ANCOVA (type III SS)","ref":"statsmodels anova_lm","n":7,"max":1.0413084667003862e-14},{"id":"ANOVA berulang, Mauchly, Friedman","en":"Repeated-measures ANOVA, Mauchly, Friedman","ref":"pingouin, SciPy","n":9,"max":0.00016271449985394426},{"id":"Regresi Cox (Efron)","en":"Cox regression (Efron)","ref":"lifelines","n":6,"max":6.118197219961985e-7},{"id":"Tabel kehidupan aktuarial","en":"Actuarial life table","ref":"perhitungan rujukan / reference calculation","n":16,"max":0},{"id":"Besar sampel dan power","en":"Sample size and power","ref":"statsmodels","n":1,"max":1.6331380692236053e-13},{"id":"Analisis faktor/PCA, KMO, Bartlett, varimax","en":"Factor analysis/PCA, KMO, Bartlett, varimax","ref":"factor_analyzer, NumPy","n":32,"max":0.000004364229618879223},{"id":"Klaster K-means","en":"K-means clustering","ref":"scikit-learn","n":1,"max":2.27540708720858e-16},{"id":"Analisis diskriminan","en":"Discriminant analysis","ref":"scikit-learn","n":2,"max":1.1102230246251565e-16},{"id":"Analisis mediasi (Sobel)","en":"Mediation analysis (Sobel)","ref":"statsmodels","n":5,"max":3.885780586188048e-16},{"id":"Mantel-Haenszel dan Breslow-Day","en":"Mantel-Haenszel and Breslow-Day","ref":"statsmodels StratifiedTable","n":8,"max":8.801952716300218e-16},{"id":"Angka insidensi, standardisasi, SMR","en":"Incidence rates, standardisation, SMR","ref":"SciPy, perhitungan rujukan","n":9,"max":3.673155021610042e-13},{"id":"Model SEIR","en":"SEIR model","ref":"SciPy solve_ivp","n":10,"max":2.846878469076053e-9},{"id":"Harapan hidup, DALY, Markov, dampak anggaran","en":"Life expectancy, DALY, Markov, budget impact","ref":"perhitungan rujukan / reference calculation","n":16,"max":1.915757082321088e-16},{"id":"Efektivitas biaya (frontier, dominasi)","en":"Cost-effectiveness (frontier, dominance)","ref":"perhitungan rujukan / reference calculation","n":2,"max":0},{"id":"Bobot queen, Moran's I, LISA, Getis-Ord Gi*","en":"Queen weights, Moran's I, LISA, Getis-Ord Gi*","ref":"PySAL esda, libpysal","n":1036,"max":1.4894107522848052e-14},{"id":"Klasifikasi peta (kuantil, Jenks)","en":"Map classification (quantile, Jenks)","ref":"mapclassify","n":12,"max":0}]};
 if (typeof module !== 'undefined' && module.exports) module.exports = PJS;
 </script>
 
@@ -11843,10 +11875,11 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
       { sel: '.tab[data-tab="analyses"]', key: 'tour.m.analyses', before: function () { st.tab = 'analyses'; renderRibbon(); } },
       { sel: '#ribbon', key: 'tour.m.menu' },
       { sel: '.right', key: 'tour.m.results' },
+      { sel: '#splitter', key: 'tour.m.split', when: function () { return !isMobile(); } },
       { sel: '#langSelect', key: 'tour.m.lang' },
       { sel: '#accountArea .acct-btn, #accountArea .store-chip', key: 'tour.m.account' },
       { sel: '#helpBtn', key: 'tour.m.help' }];
-    return steps.filter(function (s) { return !s.sel || document.querySelector(s.sel); });
+    return steps.filter(function (s) { return (!s.when || s.when()) && (!s.sel || document.querySelector(s.sel)); });
   }
   function startTour(kind, custom) {
     endTour();
@@ -12234,6 +12267,81 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
   // Mobile: one pane at a time (data & settings, or results)
   // ------------------------------------------------------------------
   function isMobile() { return window.innerWidth <= 820; }
+
+  // ------------------------------------------------------------------
+  // Resizable data and results panels (desktop), as in RStudio. The width is a percentage of the work area,
+  // remembered per device; mode 'left' or 'right' shows only that panel.
+  var SPLIT_DEF = 48, SPLIT_MIN_L = 260, SPLIT_MIN_R = 320;
+  function splitGet() {
+    try { var v = JSON.parse(localStorage.getItem('pjs.split') || 'null'); if (v && typeof v.w === 'number' && isFinite(v.w)) return { w: Math.max(5, Math.min(95, v.w)), mode: v.mode === 'left' || v.mode === 'right' ? v.mode : 'both' }; } catch (e) { /* ignore */ }
+    return { w: SPLIT_DEF, mode: 'both' };
+  }
+  function splitSave(s) { try { localStorage.setItem('pjs.split', JSON.stringify(s)); } catch (e) { /* ignore */ } }
+  function splitClamp(w) {
+    var W = $('main').clientWidth; if (!W || W < SPLIT_MIN_L + SPLIT_MIN_R) return w;
+    var px = Math.max(SPLIT_MIN_L, Math.min(W - SPLIT_MIN_R, W * w / 100)); return px / W * 100;
+  }
+  function setTipKey(el, key) { var v = t(key); el.setAttribute('data-i18n-title', key); el.setAttribute('data-tip', v); el.setAttribute('aria-label', v); }
+  function splitApply(s, reflow) {
+    var w = splitClamp(s.w), b = document.body, sp = $('splitter');
+    document.documentElement.style.setProperty('--left-w', w.toFixed(2) + '%');
+    b.classList.toggle('left-hidden', s.mode === 'right'); b.classList.toggle('right-hidden', s.mode === 'left'); b.classList.toggle('split-collapsed', s.mode !== 'both');
+    if (sp) sp.setAttribute('aria-valuenow', String(Math.round(s.mode === 'right' ? 0 : s.mode === 'left' ? 100 : w)));
+    var lb = $('splitLeftBtn'), rb = $('splitRightBtn');
+    if (lb) { lb.hidden = s.mode === 'right'; setTipKey(lb, s.mode === 'left' ? 'split.restore' : 'split.maxRight'); }
+    if (rb) { rb.hidden = s.mode === 'left'; setTipKey(rb, s.mode === 'right' ? 'split.restore' : 'split.maxLeft'); }
+    if (reflow) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0);   // charts and maps re-measure
+  }
+  function splitSet(s) { splitSave(s); splitApply(s, true); }
+  function splitZoom(mode) { var s = splitGet(); s.mode = s.mode === mode ? 'both' : mode; splitSet(s); }
+  function initSplitter() {
+    var sp = $('splitter'); if (!sp) return;
+    splitApply(splitGet(), false);
+    var drag = null;
+    sp.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('.split-btn')) return;
+      e.preventDefault();
+      var r = $('main').getBoundingClientRect();
+      drag = { left: r.left, width: r.width, id: e.pointerId, moved: false };
+      try { sp.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+      sp.classList.add('drag'); document.body.classList.add('split-drag');
+      if (typeof hideTip === 'function') hideTip();
+    });
+    sp.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var px = e.clientX - drag.left, s = splitGet();
+      drag.moved = true;
+      if (px < SPLIT_MIN_L * 0.45) s.mode = 'right';                       // pushed to the left edge: results only
+      else if (drag.width - px < SPLIT_MIN_R * 0.45) s.mode = 'left';      // pushed to the right edge: data only
+      else { s.mode = 'both'; s.w = px / drag.width * 100; }
+      drag.s = s; splitApply(s, false);
+    });
+    function end() {
+      if (!drag) return;
+      sp.classList.remove('drag'); document.body.classList.remove('split-drag');
+      if (drag.s) { if (drag.s.mode === 'both') drag.s.w = splitClamp(drag.s.w); splitSet(drag.s); }
+      drag = null;
+    }
+    sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end); sp.addEventListener('lostpointercapture', end);
+    sp.addEventListener('dblclick', function (e) { if (!e.target.closest('.split-btn')) splitSet({ w: SPLIT_DEF, mode: 'both' }); });
+    sp.addEventListener('keydown', function (e) {
+      var s = splitGet(), step = e.shiftKey ? 10 : 2;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (s.mode !== 'both') s.mode = 'both'; s.w = splitClamp(s.w + (e.key === 'ArrowLeft' ? -step : step)); splitSet(s); }
+      else if (e.key === 'Home') { e.preventDefault(); s.mode = 'right'; splitSet(s); }
+      else if (e.key === 'End') { e.preventDefault(); s.mode = 'left'; splitSet(s); }
+      else if (e.key === 'Enter') { e.preventDefault(); splitSet({ w: SPLIT_DEF, mode: 'both' }); }
+    });
+    $('splitLeftBtn').addEventListener('click', function () { var s = splitGet(); s.mode = s.mode === 'left' ? 'both' : 'right'; splitSet(s); });
+    $('splitRightBtn').addEventListener('click', function () { var s = splitGet(); s.mode = s.mode === 'right' ? 'both' : 'left'; splitSet(s); });
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || isMobile()) return;
+      var k = e.code === 'Digit1' ? 'left' : e.code === 'Digit2' ? 'right' : e.code === 'Digit0' ? 'both' : null;
+      if (!k) return;
+      e.preventDefault();
+      if (k === 'both') { var s = splitGet(); s.mode = 'both'; splitSet(s); } else splitZoom(k);
+    });
+    window.addEventListener('resize', function () { if (!drag && !isMobile()) splitApply(splitGet(), false); });
+  }
   function setPane(p) {
     st.pane = p === 'right' ? 'right' : 'left';
     document.body.classList.toggle('pane-right', st.pane === 'right');
@@ -12614,6 +12722,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     $('citeBtn').addEventListener('click', function () { openCite(); });
     $('aboutBtn').addEventListener('click', function (e) { openAboutMenu(e.currentTarget); });
     $('paneSwitch').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { setPane(b.getAttribute('data-pane')); }); });
+    initSplitter();
     initTips(); setPane('left');
     $('copyAllBtn').addEventListener('click', copyResultsRich);
     $('clearBtn').addEventListener('click', function () {

@@ -1382,10 +1382,11 @@
       { sel: '.tab[data-tab="analyses"]', key: 'tour.m.analyses', before: function () { st.tab = 'analyses'; renderRibbon(); } },
       { sel: '#ribbon', key: 'tour.m.menu' },
       { sel: '.right', key: 'tour.m.results' },
+      { sel: '#splitter', key: 'tour.m.split', when: function () { return !isMobile(); } },
       { sel: '#langSelect', key: 'tour.m.lang' },
       { sel: '#accountArea .acct-btn, #accountArea .store-chip', key: 'tour.m.account' },
       { sel: '#helpBtn', key: 'tour.m.help' }];
-    return steps.filter(function (s) { return !s.sel || document.querySelector(s.sel); });
+    return steps.filter(function (s) { return (!s.when || s.when()) && (!s.sel || document.querySelector(s.sel)); });
   }
   function startTour(kind, custom) {
     endTour();
@@ -1773,6 +1774,81 @@
   // Mobile: one pane at a time (data & settings, or results)
   // ------------------------------------------------------------------
   function isMobile() { return window.innerWidth <= 820; }
+
+  // ------------------------------------------------------------------
+  // Resizable data and results panels (desktop), as in RStudio. The width is a percentage of the work area,
+  // remembered per device; mode 'left' or 'right' shows only that panel.
+  var SPLIT_DEF = 48, SPLIT_MIN_L = 260, SPLIT_MIN_R = 320;
+  function splitGet() {
+    try { var v = JSON.parse(localStorage.getItem('pjs.split') || 'null'); if (v && typeof v.w === 'number' && isFinite(v.w)) return { w: Math.max(5, Math.min(95, v.w)), mode: v.mode === 'left' || v.mode === 'right' ? v.mode : 'both' }; } catch (e) { /* ignore */ }
+    return { w: SPLIT_DEF, mode: 'both' };
+  }
+  function splitSave(s) { try { localStorage.setItem('pjs.split', JSON.stringify(s)); } catch (e) { /* ignore */ } }
+  function splitClamp(w) {
+    var W = $('main').clientWidth; if (!W || W < SPLIT_MIN_L + SPLIT_MIN_R) return w;
+    var px = Math.max(SPLIT_MIN_L, Math.min(W - SPLIT_MIN_R, W * w / 100)); return px / W * 100;
+  }
+  function setTipKey(el, key) { var v = t(key); el.setAttribute('data-i18n-title', key); el.setAttribute('data-tip', v); el.setAttribute('aria-label', v); }
+  function splitApply(s, reflow) {
+    var w = splitClamp(s.w), b = document.body, sp = $('splitter');
+    document.documentElement.style.setProperty('--left-w', w.toFixed(2) + '%');
+    b.classList.toggle('left-hidden', s.mode === 'right'); b.classList.toggle('right-hidden', s.mode === 'left'); b.classList.toggle('split-collapsed', s.mode !== 'both');
+    if (sp) sp.setAttribute('aria-valuenow', String(Math.round(s.mode === 'right' ? 0 : s.mode === 'left' ? 100 : w)));
+    var lb = $('splitLeftBtn'), rb = $('splitRightBtn');
+    if (lb) { lb.hidden = s.mode === 'right'; setTipKey(lb, s.mode === 'left' ? 'split.restore' : 'split.maxRight'); }
+    if (rb) { rb.hidden = s.mode === 'left'; setTipKey(rb, s.mode === 'right' ? 'split.restore' : 'split.maxLeft'); }
+    if (reflow) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0);   // charts and maps re-measure
+  }
+  function splitSet(s) { splitSave(s); splitApply(s, true); }
+  function splitZoom(mode) { var s = splitGet(); s.mode = s.mode === mode ? 'both' : mode; splitSet(s); }
+  function initSplitter() {
+    var sp = $('splitter'); if (!sp) return;
+    splitApply(splitGet(), false);
+    var drag = null;
+    sp.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('.split-btn')) return;
+      e.preventDefault();
+      var r = $('main').getBoundingClientRect();
+      drag = { left: r.left, width: r.width, id: e.pointerId, moved: false };
+      try { sp.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+      sp.classList.add('drag'); document.body.classList.add('split-drag');
+      if (typeof hideTip === 'function') hideTip();
+    });
+    sp.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var px = e.clientX - drag.left, s = splitGet();
+      drag.moved = true;
+      if (px < SPLIT_MIN_L * 0.45) s.mode = 'right';                       // pushed to the left edge: results only
+      else if (drag.width - px < SPLIT_MIN_R * 0.45) s.mode = 'left';      // pushed to the right edge: data only
+      else { s.mode = 'both'; s.w = px / drag.width * 100; }
+      drag.s = s; splitApply(s, false);
+    });
+    function end() {
+      if (!drag) return;
+      sp.classList.remove('drag'); document.body.classList.remove('split-drag');
+      if (drag.s) { if (drag.s.mode === 'both') drag.s.w = splitClamp(drag.s.w); splitSet(drag.s); }
+      drag = null;
+    }
+    sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end); sp.addEventListener('lostpointercapture', end);
+    sp.addEventListener('dblclick', function (e) { if (!e.target.closest('.split-btn')) splitSet({ w: SPLIT_DEF, mode: 'both' }); });
+    sp.addEventListener('keydown', function (e) {
+      var s = splitGet(), step = e.shiftKey ? 10 : 2;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (s.mode !== 'both') s.mode = 'both'; s.w = splitClamp(s.w + (e.key === 'ArrowLeft' ? -step : step)); splitSet(s); }
+      else if (e.key === 'Home') { e.preventDefault(); s.mode = 'right'; splitSet(s); }
+      else if (e.key === 'End') { e.preventDefault(); s.mode = 'left'; splitSet(s); }
+      else if (e.key === 'Enter') { e.preventDefault(); splitSet({ w: SPLIT_DEF, mode: 'both' }); }
+    });
+    $('splitLeftBtn').addEventListener('click', function () { var s = splitGet(); s.mode = s.mode === 'left' ? 'both' : 'right'; splitSet(s); });
+    $('splitRightBtn').addEventListener('click', function () { var s = splitGet(); s.mode = s.mode === 'right' ? 'both' : 'left'; splitSet(s); });
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || isMobile()) return;
+      var k = e.code === 'Digit1' ? 'left' : e.code === 'Digit2' ? 'right' : e.code === 'Digit0' ? 'both' : null;
+      if (!k) return;
+      e.preventDefault();
+      if (k === 'both') { var s = splitGet(); s.mode = 'both'; splitSet(s); } else splitZoom(k);
+    });
+    window.addEventListener('resize', function () { if (!drag && !isMobile()) splitApply(splitGet(), false); });
+  }
   function setPane(p) {
     st.pane = p === 'right' ? 'right' : 'left';
     document.body.classList.toggle('pane-right', st.pane === 'right');
@@ -2153,6 +2229,7 @@
     $('citeBtn').addEventListener('click', function () { openCite(); });
     $('aboutBtn').addEventListener('click', function (e) { openAboutMenu(e.currentTarget); });
     $('paneSwitch').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { setPane(b.getAttribute('data-pane')); }); });
+    initSplitter();
     initTips(); setPane('left');
     $('copyAllBtn').addEventListener('click', copyResultsRich);
     $('clearBtn').addEventListener('click', function () {

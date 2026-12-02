@@ -128,6 +128,11 @@ Untuk mencoba antarmuka tanpa Google, jalankan `npm run preview` lalu buka `dev/
 
 Freeware dengan kode tertutup: **Primajana Stats Freeware License 1.0**. Lihat [LICENSE.txt](LICENSE.txt) dan [NOTICE.txt](NOTICE.txt). Hak cipta (c) 2026 Ngakan Putu Anom Harjana, dosen dan peneliti Universitas Udayana. Hosting dan pengelolaan aplikasi: PT Primajana Bagia Mesari. DOI Zenodo: [10.5281/zenodo.24717471](https://zenodo.org/records/24717471).
 
+## Baru di versi 4.3
+
+- **Lebar panel dapat diatur seperti RStudio**: seret garis pemisah antara panel data (kiri) dan panel hasil (kanan). Tombol pada garis pemisah memperlebar salah satu panel sepenuhnya, klik dua kali mengembalikan ukuran semula, dan pintasan Ctrl+Shift+1 / Ctrl+Shift+2 / Ctrl+Shift+0 menampilkan panel data, panel hasil, atau keduanya. Ukuran diingat per perangkat. Di HP tetap memakai tab Data dan Hasil.
+- **Skrip Migrasi ke RStudio lebih tahan banting**: hanya karakter ASCII (aman untuk semua versi R dan pengaturan bahasa, termasuk R lama di Windows), paket dipasang dari CRAN dengan alamat server yang jelas, setiap analisis dijalankan terpisah sehingga satu error tidak menghentikan analisis lain, folder kerja diarahkan otomatis ke folder skrip, dan ringkasan akhir menampilkan analisis yang gagal beserta sessionInfo().
+
 ## Baru di versi 4.2
 
 - **Akun Google** (tanpa kata sandi): wajib untuk mengunggah dataset sendiri; data contoh tetap bisa dipakai tanpa masuk. Dataset dan hasil tersimpan di Google Drive pengguna.
@@ -144,7 +149,7 @@ Freeware dengan kode tertutup: **Primajana Stats Freeware License 1.0**. Lihat [
 
 ## Cara mengutip
 
-Harjana, N. P. A. (2026). *Primajana Stats* (Versi 4.1.0) [Perangkat lunak komputer]. Universitas Udayana. https://doi.org/10.5281/zenodo.24717471
+Harjana, N. P. A. (2026). *Primajana Stats* (Versi 4.3.0) [Perangkat lunak komputer]. Universitas Udayana. https://doi.org/10.5281/zenodo.24717471
 
 Format lain (Vancouver, Harvard, IEEE, BibTeX, RIS) ada di menu **Kutip** aplikasi dan di [CITATION.cff](CITATION.cff). Laporan validasi: [docs/VALIDASI.md](docs/VALIDASI.md).
 

@@ -51,8 +51,27 @@
   /* layout */
   .main { flex: 1; display: flex; min-height: 0; }
   .main.drop { outline: 3px dashed var(--teal); outline-offset: -8px; }
-  .left { width: 48%; min-width: 320px; border-right: 1px solid var(--line); background: var(--white); display: flex; flex-direction: column; min-height: 0; }
+  .left { width: var(--left-w, 48%); min-width: 260px; flex: none; border-right: 1px solid var(--line); background: var(--white); display: flex; flex-direction: column; min-height: 0; }
   .right { flex: 1; overflow: auto; padding: 14px 18px 40px; min-width: 0; }
+  /* resizable panels, as in RStudio */
+  .splitter { flex: none; width: 10px; margin: 0 -5px; position: relative; z-index: 6; cursor: col-resize; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; touch-action: none; outline: none; }
+  .splitter::before { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .15s; }
+  .splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background: var(--teal); }
+  .split-grip { position: relative; width: 4px; height: 30px; border-radius: 2px; background: repeating-linear-gradient(#b3bfcc 0 2px, transparent 2px 4px); }
+  .split-btn { position: relative; width: 18px; height: 24px; padding: 0; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s, border-color .15s; box-shadow: 0 1px 2px rgba(16,32,48,.08); }
+  .split-btn svg { width: 10px; height: 10px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .split-btn:hover { border-color: var(--teal); } .split-btn:hover svg { stroke: var(--teal-d); }
+  .splitter:hover .split-btn, .splitter:focus-visible .split-btn, body.split-collapsed .split-btn { opacity: 1; }
+  .split-btn[hidden] { display: none; }
+  body.split-drag, body.split-drag * { cursor: col-resize !important; user-select: none !important; }
+  body.split-drag iframe, body.split-drag .right, body.split-drag .left { pointer-events: none; }
+  @media (min-width: 821px) {
+    body.left-hidden .left { display: none; }
+    body.left-hidden .splitter { margin-left: 0; }
+    body.right-hidden .right { display: none; }
+    body.right-hidden .left { flex: 1; width: auto; border-right: 0; }
+    body.right-hidden .splitter { margin-right: 0; }
+  }
   #dataView, #optionsView { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #optionsView { overflow: auto; padding: 14px 18px 30px; }
   
@@ -497,6 +516,7 @@
     .pane-switch .count:not(:empty) { background: var(--teal); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; min-width: 18px; }
     .main { flex-direction: column; }
     .left { width: 100%; min-width: 0; border-right: 0; flex: 1; }
+    .splitter { display: none; }
     .right { flex: 1; padding: 10px 10px 30px; }
     body.pane-left .right { display: none; }
     body.pane-right .left { display: none; }
