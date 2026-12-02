@@ -53,6 +53,9 @@
     <button class="icon-btn light" id="settingsBtn" data-i18n-title="set.title">
       <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 15a3 3 0 100-6 3 3 0 000 6zm7.4-3a7.4 7.4 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 002 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
     </button>
+    <button class="icon-btn light more-btn" id="moreBtn" type="button" data-i18n-title="more.tip" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></svg>
+    </button>
   </header>
 
   <div class="ribbon" id="ribbon" role="toolbar"></div>
@@ -63,6 +66,7 @@
 
   <main class="main" id="main">
     <section class="left" aria-label="Data">
+      <div id="dataLimit" class="limit-host noprint" hidden></div>
       <div id="dataView"></div>
       <div id="optionsView" hidden></div>
     </section>
@@ -76,6 +80,7 @@
         <button class="btn small" id="copyAllBtn" data-i18n-title="tip.copyAll"><span data-i18n="btn.copyAll">Salin semua</span></button>
         <button class="btn small danger-text" id="clearBtn" data-i18n-title="tip.clearAll"><span data-i18n="btn.clearAll">Hapus semua</span></button>
       </div>
+      <div id="resultsLimit" class="limit-host noprint" hidden></div>
       <div id="resultsList" class="results-list"></div>
     </section>
   </main>
@@ -101,6 +106,7 @@
   <?!= include('I18n3'); ?>
   <?!= include('I18n4'); ?>
   <?!= include('About'); ?>
+  <?!= include('Account'); ?>
   <?!= include('Validation'); ?>
   <?!= include('GeoIdn'); ?>
   <?!= include('Geo'); ?>

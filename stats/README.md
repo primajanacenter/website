@@ -70,7 +70,8 @@ src/                 ← kode yang di-push ke Apps Script (rootDir clasp)
   I18n.html          terjemahan Indonesia & English
   I18n2.html         terjemahan untuk analisis lanjutan, tooltip, dan Navigator
   I18n3.html         terjemahan peta, menu, sitasi, lisensi, bagikan, statistik
-  I18n4.html         terjemahan panduan di layar Navigator dan migrasi ke RStudio
+  I18n4.html         terjemahan panduan di layar Navigator, migrasi ke RStudio, akun, dan paket
+  Account.html       akun Google, sesi, paket Gratis/Premium, batas 30 baris
   RExport.html       pembuat skrip R dan panduan migrasi ke RStudio
   About.html         metadata, format sitasi, tautan bagikan, penghitung penggunaan
   Validation.html    hasil validasi (dibuat otomatis: npm run validate)
@@ -91,7 +92,7 @@ test/                uji otomatis (node --test)
 dev/                 pratinjau lokal dengan backend tiruan
 contoh-data/         dataset contoh (sintetis) untuk mencoba
 docs/DEPLOY.md       panduan deploy lengkap
-server-statistik/    server penghitung kunjungan, bagikan, kutip (Apps Script + Spreadsheet)
+server/              server akun, Premium (webhook Mayar.id), riwayat, dan statistik (Apps Script + Spreadsheet)
 LICENSE.txt          lisensi freeware; NOTICE.txt: lisensi pihak ketiga; CITATION.cff: data sitasi
 ```
 
@@ -126,6 +127,13 @@ Untuk mencoba antarmuka tanpa Google, jalankan `npm run preview` lalu buka `dev/
 ## Lisensi
 
 Freeware dengan kode tertutup: **Primajana Stats Freeware License 1.0**. Lihat [LICENSE.txt](LICENSE.txt) dan [NOTICE.txt](NOTICE.txt). Hak cipta (c) 2026 Ngakan Putu Anom Harjana, dosen dan peneliti Universitas Udayana. Hosting dan pengelolaan aplikasi: PT Primajana Bagia Mesari. DOI Zenodo: [10.5281/zenodo.24717471](https://zenodo.org/records/24717471).
+
+## Baru di versi 4.2
+
+- **Akun Google** (tanpa kata sandi): wajib untuk mengunggah dataset sendiri; data contoh tetap bisa dipakai tanpa masuk. Dataset dan hasil tersimpan di Google Drive pengguna.
+- **Area Member**: profil, status paket, data tersimpan, dan riwayat aktivitas.
+- **Gratis dan Premium**: semua uji dan peta gratis untuk data contoh dan dataset sampai 30 baris. Dataset lebih besar dianalisis pada 30 baris pertama sampai pengguna upgrade. Paket Premium: Rp30.000/bulan, Rp79.000/3 bulan, Rp149.000/6 bulan, Rp249.000/12 bulan, dibayar lewat Mayar.id dan aktif otomatis melalui webhook (lihat `server/BACA-SAYA.md`).
+- Menu analisis dan peta tampil sebagai panel yang pas di layar HP dan tablet serta dapat digulir; bilah atas tidak lagi melebar di HP.
 
 ## Baru di versi 4.1
 

@@ -141,10 +141,10 @@
 
   // dropdown menus: clicking the same button again closes the menu; one global listener closes it on outside clicks
   var openMenu = null, menuAnchor = null, menuBackdrop = null;
-  function dropdown(anchor, items) {
+  function dropdown(anchor, items, title) {
     if (openMenu && menuAnchor === anchor) { closeMenu(); return; }
     var menu = h('div', { class: 'menu', role: 'menu' }, items.map(menuItemEl));
-    showMenu(anchor, menu);
+    showMenu(anchor, menu, title);
   }
   function menuItemEl(it) {
     if (it.sep) return h('div', { class: 'menu-sep' });
@@ -152,20 +152,27 @@
     return h('button', { type: 'button', class: 'menu-item', role: 'menuitem', disabled: it.disabled, 'data-tip': it.tip || null, onclick: function () { closeMenu(); it.onclick(); } },
       h('span', { text: it.label }), it.hint ? h('small', { text: it.hint }) : null);
   }
-  function smallScreen() { return window.innerWidth <= 600 || window.innerHeight <= 480; }
-  function showMenu(anchor, menu) {
+  // Touch devices (phones, tablets) and short screens get a panel that always fits the visible screen
+  function coarse() { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
+  function smallScreen() { return window.innerWidth <= 600 || window.innerHeight <= 520 || (coarse() && window.innerWidth < 1100); }
+  function showMenu(anchor, menu, title) {
     closeMenu();
     if (smallScreen()) {
       menu.classList.add('sheet');
-      menuBackdrop = h('div', { class: 'menu-backdrop' });
+      menu.insertBefore(h('div', { class: 'menu-top' }, h('strong', { text: title || '' }),
+        h('button', { type: 'button', class: 'icon-btn menu-x', 'aria-label': t('btn.close'), onclick: closeMenu }, icon('close'))), menu.firstChild);
+      menuBackdrop = h('div', { class: 'menu-backdrop', onclick: closeMenu });
       document.body.appendChild(menuBackdrop);
+      document.documentElement.classList.add('menu-open');
     }
     document.body.appendChild(menu);
     if (!menu.classList.contains('sheet')) {
-      var r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+      var r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, vh = window.innerHeight;
       var left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8)), top = r.bottom + 4;
-      if (top + mh > window.innerHeight - 8) top = Math.max(8, window.innerHeight - mh - 8);
+      var natural = menu.scrollHeight, room = vh - top - 8;
+      if (natural > room && room < 360) top = Math.max(8, vh - Math.min(natural, vh - 16) - 8);
       menu.style.left = left + 'px'; menu.style.top = top + 'px';
+      menu.style.maxHeight = Math.max(160, vh - top - 8) + 'px';
     }
     openMenu = menu; menuAnchor = anchor;
     anchor.classList.add('open'); anchor.setAttribute('aria-expanded', 'true');
@@ -178,9 +185,9 @@
     mode = mode || 'analysis';
     var catList = P.categories.filter(function (c) { return mode === 'map' ? c.id === 'map' : c.id !== 'map'; });
     var single = catList.length === 1;
-    var small = smallScreen(), cur = null;
+    var small = smallScreen() && window.innerWidth < 640, cur = null;
     var cats = h('div', { class: 'cas-cats', role: 'menu' }), items = h('div', { class: 'cas-items', role: 'menu' });
-    var menu = h('div', { class: 'menu cascade' + (small ? ' step' : '') + (single ? ' single' : ''), 'data-mode': mode }, h('div', { class: 'menu-grab' }), cats, items);
+    var menu = h('div', { class: 'menu cascade' + (small ? ' step' : '') + (single ? ' single' : ''), 'data-mode': mode }, h('div', { class: 'cas-body' }, cats, items));
     function showCat(id, focus) {
       cur = id;
       cats.querySelectorAll('.cas-cat').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-cat') === id); });
@@ -203,20 +210,26 @@
         icon(c.id), h('span', { text: t(c.label) }), h('small', { class: 'cas-n', text: String(n) }));
       cats.appendChild(b);
     });
-    showMenu(anchor, menu);
+    showMenu(anchor, menu, mode === 'map' ? t('rb.maps') : t('rb.analyses'));
     if (single || !small) showCat(catList[0].id, false);
   }
   function closeMenu() {
     if (openMenu) { openMenu.remove(); openMenu = null; }
     if (menuBackdrop) { menuBackdrop.remove(); menuBackdrop = null; }
     if (menuAnchor) { menuAnchor.classList.remove('open'); menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; }
+    document.documentElement.classList.remove('menu-open');
   }
   document.addEventListener('pointerdown', function (e) {
     if (!openMenu) return;
     if (openMenu.contains(e.target) || (menuAnchor && menuAnchor.contains(e.target))) return;
     closeMenu();
   }, true);
-  window.addEventListener('resize', function () { if (openMenu && !openMenu.classList.contains('sheet')) closeMenu(); });
+  // Mobile browsers fire resize when the address bar shows or hides; only a real width change closes a menu
+  var menuW = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (Math.abs(window.innerWidth - menuW) > 40) { menuW = window.innerWidth; if (openMenu) closeMenu(); return; }
+    if (openMenu && !openMenu.classList.contains('sheet')) { var top = parseFloat(openMenu.style.top) || 0; openMenu.style.maxHeight = Math.max(160, window.innerHeight - top - 8) + 'px'; }
+  });
 
   // ------------------------------------------------------------------
   // Language & settings
@@ -319,12 +332,14 @@
   // Datasets
   // ------------------------------------------------------------------
   function pickFile() {
+    if (!loginOk()) { requireLogin('login.whyUpload').then(function (ok) { if (ok) pickFile(); }); return; }
     var inp = h('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods,.json', style: 'display:none' });
     inp.addEventListener('change', function () { if (inp.files[0]) importFile(inp.files[0]); inp.remove(); });
     document.body.appendChild(inp); inp.click();
   }
 
   function importFile(file) {
+    if (!loginOk()) { requireLogin('login.whyUpload').then(function (ok) { if (ok) importFile(file); }); return; }
     if (/\.json$/i.test(file.name)) { openProjectFile(file); return; }
     busy(t('msg.reading'));
     P.importer.readAny(file).then(function (r) { busy(false); showImportDialog(file, r); })
@@ -381,6 +396,7 @@
         closeModal();
         busy(t('msg.uploading'), 0);
         P.api.uploadDataset(ds, function (f) { busy(t('msg.uploading'), f); }).then(function (id) {
+          ACC.log('upload', ds.name + ' (' + ds.rows.length + ' x ' + ds.vars.length + ')');
           busy(false); toast(t('msg.imported', { name: ds.name }), 'ok');
           return refreshDatasets().then(function () { return openDataset(id); });
         }).catch(function (e) { busy(false); toast(t('err.upload') + ' ' + errMsg(e), 'error'); });
@@ -460,32 +476,189 @@
   }
 
   // ---- account (stand-alone website only) ---------------------------------------
+  // Google sign-in is the only way in. The Google token opens the user's Drive storage and, when the account server is
+  // configured, is exchanged for a Primajana session that carries the plan (free or premium).
+  var ACC = P.account;
+  function loginOk() {
+    var a = P.api.auth;
+    if (!a || !a.available) return true;                 // Apps Script build or no client ID: nothing to gate
+    if (!a.signedIn()) return false;
+    return !ACC.enabled() || ACC.signedIn();
+  }
+  function requireLogin(whyKey) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var body = h('div', { class: 'login-box' },
+        h('div', { class: 'login-logo' }, logoEl()),
+        h('p', { class: 'login-why', text: t(whyKey || 'login.why') }),
+        h('ul', { class: 'login-list' }, ['login.b1', 'login.b2', 'login.b3', 'login.b4'].map(function (k) { return h('li', { text: t(k, { n: ACC.FREE_ROWS }) }); })),
+        h('button', { type: 'button', class: 'btn primary google-btn', onclick: function () {
+          signIn().then(function (ok) { if (ok) { done = true; closeModal(); resolve(true); } });
+        } }, icon('google'), h('span', { text: t('login.google') })),
+        h('p', { class: 'muted small', text: t('login.samples') }),
+        h('p', { class: 'muted small' }, t('login.privacy') + ' ', h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', text: t('login.privacyLink') })));
+      modal(t('login.title'), body, [{ label: t('login.useSamples'), onclick: function () { closeModal(); openSampleMenu($('ribbon')); } }]);
+      var obs = setInterval(function () { if (!$('modalRoot').firstChild) { clearInterval(obs); if (!done) resolve(false); } }, 300);
+    });
+  }
+  function logoEl() { var l = h('span', { class: 'logo big' }); l.innerHTML = ($('topLogo') && $('topLogo').innerHTML) || ''; return l; }
+  function initials(s) { s = String(s || '?').trim(); var p = s.split(/[\s@._-]+/).filter(Boolean); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase(); }
+  function avatar(sz) {
+    var se = ACC.session(), el = h('span', { class: 'avatar' + (sz ? ' ' + sz : '') });
+    if (se && se.picture) { var im = h('img', { src: se.picture, alt: '', referrerpolicy: 'no-referrer' }); im.onerror = function () { im.remove(); el.textContent = initials(se.name || se.email); }; el.appendChild(im); }
+    else el.textContent = initials((se && (se.name || se.email)) || (P.api.auth && P.api.auth.email()) || '?');
+    return el;
+  }
   function renderAccount() {
     var a = P.api.auth, host = clear($('accountArea'));
     if (!a) { $('userEmail').textContent = (st.boot && st.boot.email) || ''; return; }
     $('userEmail').textContent = '';
-    if (a.signedIn()) {
-      var b = h('button', { class: 'acct-btn', title: t('acct.googleHint'), onclick: function (ev) {
-        ev.stopPropagation();
-        dropdown(ev.currentTarget, [{ header: a.email() || 'Google' },
-          { label: t('acct.openDb'), hint: t('acct.openDbHint'), onclick: function () { if (st.boot && st.boot.dbUrl) window.open(st.boot.dbUrl, '_blank', 'noopener'); } },
-          { label: t('acct.signOut'), onclick: signOut }]);
-      } }, icon('google'), h('span', { class: 'acct-email', text: a.email() || 'Google Drive' }));
-      host.appendChild(b);
+    var signed = a.signedIn() || ACC.signedIn();
+    if (signed) {
+      host.appendChild(h('button', { type: 'button', class: 'acct-btn me', title: t('acct.menu'), 'aria-label': t('acct.menu'), onclick: function () { openAccount(); } },
+        avatar(), h('span', { class: 'acct-email', text: ACC.email() || a.email() || 'Google' }),
+        ACC.enabled() ? h('span', { class: 'plan-badge' + (ACC.isPremium() ? ' pro' : ''), text: ACC.isPremium() ? 'PRO' : t('plan.freeShort') }) : null));
+    } else if (a.available) {
+      host.appendChild(h('button', { type: 'button', class: 'acct-btn signin', title: t('acct.signInHint'), onclick: function () { signIn(); } }, icon('google'), h('span', { text: t('acct.signIn') })));
     } else {
       host.appendChild(h('span', { class: 'store-chip', title: t('acct.localHint') }, icon('browser'), h('span', { text: t('acct.local') })));
-      if (a.available) host.appendChild(h('button', { class: 'acct-btn signin', title: t('acct.signInHint'), onclick: signIn }, icon('google'), h('span', { text: t('acct.signIn') })));
     }
+    renderLimitBanners();
   }
   function resetWorkspace() { st.ds = null; st.analyses = []; st.selected = null; st.page = 0; }
+  // Google sign-in, then the Primajana session. Resolves true when signed in.
   function signIn() {
-    P.api.auth.signIn().then(function () {
-      resetWorkspace(); toast(t('msg.signedIn'), 'ok'); return loadBoot(true);
-    }).catch(function (e) { busy(false); if (!/POPUP_CLOSED/.test(e.message)) toast(t('err.signIn') + ' ' + errMsg(e), 'error'); });
+    var a = P.api.auth;
+    return a.signIn().then(function () {
+      if (!ACC.enabled()) return null;
+      busy(t('login.checking'));
+      return a.getToken().then(function (tok) { return ACC.login(tok); });
+    }).then(function () {
+      busy(false); resetWorkspace(); toast(t('msg.signedIn'), 'ok'); loadBoot(true); return true;
+    }).catch(function (e) {
+      busy(false);
+      if (/POPUP_CLOSED/.test(e.message)) return false;
+      if (P.api.auth.signedIn() && ACC.enabled()) { toast(t('login.serverErr') + ' ' + errMsg(e), 'error'); renderAccount(); return false; }
+      toast(t('err.signIn') + ' ' + errMsg(e), 'error'); return false;
+    });
   }
   function signOut() {
-    P.api.auth.signOut(); resetWorkspace(); toast(t('msg.signedOut'), 'ok'); loadBoot(false);
+    closeModal(); P.api.auth.signOut(); ACC.logout(); resetWorkspace(); toast(t('msg.signedOut'), 'ok'); loadBoot(false);
   }
+  function fmtDate(iso, withTime) {
+    if (!iso) return ''; var d = new Date(iso); if (isNaN(d.getTime())) return String(iso);
+    try { return d.toLocaleDateString(P.i18n.lang === 'en' ? 'en-GB' : 'id-ID', withTime ? { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function rupiah(x) { return 'Rp' + Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  // Member area: profile and plan, saved work, history
+  function openAccount(tab) {
+    var a = P.api.auth, se = ACC.session(), cur = tab || 'profile';
+    var tabsEl = h('div', { class: 'acc-tabs', role: 'tablist' }), pane = h('div', { class: 'acc-pane' });
+    var TABS = [['profile', 'acc.tabProfile'], ['work', 'acc.tabWork'], ['history', 'acc.tabHistory']];
+    function draw() {
+      clear(tabsEl); TABS.forEach(function (x) { tabsEl.appendChild(h('button', { type: 'button', role: 'tab', class: 'acc-tab' + (cur === x[0] ? ' on' : ''), 'aria-selected': cur === x[0] ? 'true' : 'false', text: t(x[1]), onclick: function () { cur = x[0]; draw(); } })); });
+      clear(pane);
+      if (cur === 'profile') drawProfile(); else if (cur === 'work') drawWork(); else drawHistory();
+    }
+    function drawProfile() {
+      var prem = ACC.isPremium();
+      pane.appendChild(h('div', { class: 'acc-head' }, avatar('lg'), h('div', null,
+        h('div', { class: 'acc-name', text: (se && se.name) || ACC.email() || a.email() }),
+        h('div', { class: 'muted', text: ACC.email() || a.email() }),
+        se && se.created ? h('div', { class: 'muted small', text: t('acc.since', { d: fmtDate(se.created) }) }) : null)));
+      if (ACC.enabled()) {
+        pane.appendChild(h('div', { class: 'plan-card' + (prem ? ' pro' : '') },
+          h('div', { class: 'plan-row' }, h('strong', { text: prem ? t('plan.premium') : t('plan.free') }), h('span', { class: 'plan-badge' + (prem ? ' pro' : ''), text: prem ? 'PRO' : t('plan.freeShort') })),
+          h('p', { text: prem ? t('plan.premiumUntil', { d: fmtDate(se.premiumUntil), n: ACC.daysLeft() }) : t('plan.freeDesc', { n: ACC.FREE_ROWS }) }),
+          h('div', { class: 'plan-actions' },
+            h('button', { type: 'button', class: 'btn primary', onclick: openUpgrade, text: prem ? t('plan.extend') : t('plan.upgrade') }),
+            h('button', { type: 'button', class: 'btn', text: t('plan.check'), onclick: function (ev) { checkPlan(ev.currentTarget).then(function () { se = ACC.session(); draw(); }); } }))));
+      }
+      pane.appendChild(h('div', { class: 'kv-list' },
+        h('div', null, h('span', { text: t('acc.storage') }), h('strong', { text: a.signedIn() ? t('acc.storageDrive') : t('acc.storageReconnect') })),
+        st.boot && st.boot.dbUrl ? h('div', null, h('span', { text: t('acct.openDb') }), h('a', { href: st.boot.dbUrl, target: '_blank', rel: 'noopener', text: t('acc.openSheet') })) : null));
+      if (!a.signedIn()) pane.appendChild(h('button', { type: 'button', class: 'btn', onclick: function () { closeModal(); signIn(); } }, icon('google'), h('span', { text: t('acc.reconnect') })));
+      pane.appendChild(h('div', { class: 'acc-foot' }, h('button', { type: 'button', class: 'btn danger-text', text: t('acct.signOut'), onclick: signOut })));
+    }
+    function drawWork() {
+      var list = st.datasets || [];
+      pane.appendChild(h('p', { class: 'muted', text: t('acc.workDesc') }));
+      if (!list.length) { pane.appendChild(h('p', { class: 'empty-note', text: t('lbl.noDatasets') })); return; }
+      pane.appendChild(h('div', { class: 'acc-list' }, list.map(function (d) {
+        var lim = ACC.enabled() && !ACC.isPremium() && d.nRows > ACC.FREE_ROWS;
+        return h('button', { type: 'button', class: 'acc-item', onclick: function () { closeModal(); openDataset(d.id); } },
+          h('span', { class: 'acc-item-main' }, h('strong', { text: d.name }), h('small', { text: t('lbl.nRowsCols', { r: d.nRows, c: d.nCols }) + (d.updatedAt ? ' · ' + fmtDate(new Date(d.updatedAt).toISOString()) : '') })),
+          lim ? h('span', { class: 'chip warn', text: t('limit.chip', { n: ACC.FREE_ROWS }) }) : null, h('span', { class: 'acc-open', text: t('acc.open') }));
+      })));
+    }
+    function drawHistory() {
+      if (!ACC.enabled() || !ACC.signedIn()) { pane.appendChild(h('p', { class: 'muted', text: t('acc.noHistory') })); return; }
+      var box = h('div', { class: 'acc-list' }, h('p', { class: 'muted', text: t('msg.loading') }));
+      pane.appendChild(box);
+      Promise.all([ACC.history(), Promise.resolve(null)]).then(function (r) {
+        clear(box);
+        var items = r[0] || [];
+        if (!items.length) { box.appendChild(h('p', { class: 'muted', text: t('acc.historyEmpty') })); return; }
+        items.forEach(function (x) {
+          box.appendChild(h('div', { class: 'hist-item' }, h('span', { class: 'hist-type t-' + x.type, text: t('hist.' + x.type) === 'hist.' + x.type ? x.type : t('hist.' + x.type) }),
+            h('span', { class: 'hist-detail', text: x.detail || '' }), h('small', { class: 'muted', text: fmtDate(x.time, true) })));
+        });
+      }).catch(function (e) { clear(box); box.appendChild(h('p', { class: 'warn-text', text: errMsg(e) })); });
+    }
+    var body = h('div', { class: 'acc-wrap' }, tabsEl, pane);
+    modal(t('acc.title'), body, [{ label: t('btn.close'), primary: true, onclick: closeModal }], { wide: true });
+    draw();
+  }
+  function checkPlan(btn) {
+    if (btn) btn.disabled = true;
+    return ACC.refresh().then(function () {
+      if (btn) btn.disabled = false;
+      toast(ACC.isPremium() ? t('plan.activeNow', { d: fmtDate(ACC.session().premiumUntil) }) : t('plan.stillFree'), ACC.isPremium() ? 'ok' : 'info');
+      renderAccount(); if (st.ds) rerunAll();
+    }).catch(function (e) { if (btn) btn.disabled = false; toast(errMsg(e), 'error'); });
+  }
+  // Pricing: free tier and premium periods; payment happens on Mayar
+  function openUpgrade() {
+    if (!ACC.signedIn()) { requireLogin('login.whyUpgrade').then(function (ok) { if (ok) openUpgrade(); }); return; }
+    var grid = h('div', { class: 'price-grid' }, h('p', { class: 'muted', text: t('msg.loading') }));
+    var body = h('div', null, h('p', { class: 'price-lead', text: t('price.lead', { n: ACC.FREE_ROWS }) }), grid,
+      h('ul', { class: 'price-feats' }, ['price.f1', 'price.f2', 'price.f3', 'price.f4', 'price.f5'].map(function (k) { return h('li', { text: t(k) }); })),
+      h('p', { class: 'muted small', text: t('price.email', { e: ACC.email() }) }),
+      h('p', { class: 'muted small', text: t('price.after') }));
+    modal(t('price.title'), body, [{ label: t('plan.check'), onclick: function (ev) { checkPlan(ev.currentTarget); } }, { label: t('btn.close'), primary: true, onclick: closeModal }], { wide: true });
+    ACC.plans().then(function (plans) {
+      clear(grid);
+      var base = (plans.filter(function (p) { return p.months === 1; })[0] || plans[0] || { price: 30000 }).price;
+      grid.appendChild(h('div', { class: 'price-card free' }, h('div', { class: 'pc-name', text: t('plan.free') }), h('div', { class: 'pc-price', text: 'Rp0' }),
+        h('div', { class: 'pc-sub', text: t('price.freeSub', { n: ACC.FREE_ROWS }) }), h('button', { type: 'button', class: 'btn', disabled: true, text: ACC.isPremium() ? t('price.included') : t('price.current') })));
+      plans.forEach(function (p) {
+        var perMonth = p.price / p.months, save = p.months > 1 ? Math.round((1 - perMonth / base) * 100) : 0, url = ACC.payUrl(p);
+        var name = (p.name && (p.name[P.i18n.lang] || p.name.id)) || t('price.months', { n: p.months });
+        grid.appendChild(h('div', { class: 'price-card' + (p.best ? ' best' : '') },
+          p.best ? h('div', { class: 'pc-ribbon', text: t('price.best') }) : null,
+          h('div', { class: 'pc-name', text: name }),
+          h('div', { class: 'pc-price', text: rupiah(p.price) }),
+          p.was ? h('div', { class: 'pc-was', text: rupiah(p.was) }) : null,
+          h('div', { class: 'pc-sub', text: p.months > 1 ? t('price.perMonth', { x: rupiah(perMonth) }) + (save > 0 ? ' · ' + t('price.save', { n: save }) : '') : t('price.monthly') }),
+          url ? h('a', { class: 'btn primary', href: url, target: '_blank', rel: 'noopener', text: t('price.buy'), onclick: function () { ACC.log('upgrade_click', p.code); } })
+            : h('button', { type: 'button', class: 'btn', disabled: true, text: t('price.soon') })));
+      });
+    });
+  }
+  // Free-tier notice above the data and the results
+  function renderLimitBanners() {
+    ['dataLimit', 'resultsLimit'].forEach(function (id) {
+      var el = $(id); if (!el) return; clear(el);
+      var on = !!st.ds && ACC.limitApplies(st.ds);
+      el.hidden = !on;
+      if (on) el.appendChild(h('div', { class: 'limit-bar' }, icon('info'),
+        h('span', { text: t('limit.text', { n: ACC.FREE_ROWS, total: st.ds.rows.length }) }),
+        h('button', { type: 'button', class: 'btn small primary', text: t('plan.upgrade'), onclick: openUpgrade })));
+    });
+  }
+  function analysisDs() { return ACC.limitedView(currentDs()); }
+  function rerunAll() { st.analyses.forEach(runAnalysis); renderResults(); renderLimitBanners(); }
 
   function exportCsv() { download((st.ds.name || 'data') + '.csv', 'text/csv;charset=utf-8', P.importer.toCSV(st.ds)); }
 
@@ -598,7 +771,7 @@
   function fieldVisible(f, o) { if (!f.showIf) return true; var v = o[f.showIf.field]; return f.showIf.in ? f.showIf.in.indexOf(v) >= 0 : v === f.showIf.eq; }
 
   function runAnalysis(inst) {
-    var def = P.analysisById(inst.type), ds = currentDs(), o = inst.options, names = ds.vars.map(function (v) { return v.name; });
+    var def = P.analysisById(inst.type), ds = analysisDs(), o = inst.options, names = ds.vars.map(function (v) { return v.name; });
     inst.pending = false; inst.error = null; inst.result = null;
     // drop variables that no longer exist
     def.fields.forEach(function (f) {
@@ -625,6 +798,7 @@
   }
 
   function addAnalysis(type, options) {
+    ACC.log('analysis', type + (st.ds ? ' | ' + st.ds.name + ' (' + st.ds.rows.length + ')' : ''));
     var def = P.analysisById(type);
     if (!st.ds && !options && def.fields.some(function (f) { return f.key === 'mode'; })) options = { mode: 'counts' };
     var inst = makeInstance(type, options);
@@ -1033,7 +1207,7 @@
   function reportModel() {
     var model = { title: t('out.reportTitle') + (st.ds ? ': ' + st.ds.name : ''), subtitle: '', sections: [] }, nT = 0, nF = 0;
     var parts = [];
-    if (st.ds) parts.push(t('out.dataset') + ': ' + st.ds.name + ' (' + t('lbl.nRowsCols', { r: st.ds.rows.length, c: st.ds.vars.length }) + ')');
+    if (st.ds) parts.push(t('out.dataset') + ': ' + st.ds.name + ' (' + t('lbl.nRowsCols', { r: st.ds.rows.length, c: st.ds.vars.length }) + ')' + (ACC.limitApplies(st.ds) ? ' ' + t('limit.report', { n: ACC.FREE_ROWS }) : ''));
     parts.push(t('out.date') + ': ' + new Date().toLocaleString(P.i18n.lang === 'id' ? 'id-ID' : 'en-GB'));
     parts.push('Primajana Stats');
     model.subtitle = parts.join(' · ');
@@ -1095,9 +1269,10 @@
     return out.join('');
   }
   function reportName(ext) { return (st.ds ? st.ds.name : t('lbl.results')) + ' - Primajana Stats.' + ext; }
-  function exportHtml() { download(reportName('html'), 'text/html;charset=utf-8', reportHtml(reportModel(), false)); }
+  function exportHtml() { ACC.log('export', 'html'); download(reportName('html'), 'text/html;charset=utf-8', reportHtml(reportModel(), false)); }
 
   function exportPdf() {
+    ACC.log('export', 'pdf');
     var html = reportHtml(reportModel(), false);
     toast(t('msg.pdfHint'), 'ok');
     try {
@@ -1154,13 +1329,14 @@
   }
   // Migrate to RStudio: zip with the data, an R script, an RStudio project and a Word guide
   function buildRPackage() {
-    var pkg = P.rexport.build({ t: t, ds: st.ds, analyses: orderedAnalyses() });
+    var pkg = P.rexport.build({ t: t, ds: st.ds ? analysisDs() : null, analyses: orderedAnalyses() });
     var guide = P.docx.build({ title: pkg.guide.title, subtitle: pkg.guide.subtitle, lang: P.i18n.lang, footer: 'Primajana Stats ' + P.about.version, blocks: pkg.guide.blocks });
     var files = pkg.files.map(function (f) { return { name: pkg.base + '_R/' + f.name, data: P.docx.utf8(f.text) }; });
     files.push({ name: pkg.base + '_R/Panduan_migrasi_RStudio.docx', data: guide });
     return { zip: P.docx.zip(files), info: pkg };
   }
   function exportR() {
+    ACC.log('rexport', st.ds ? st.ds.name : '');
     if (!st.analyses.some(function (a) { return a.result; })) { toast(t('rx.none'), 'error'); return; }
     busy(t('rx.busy'));
     setTimeout(function () {
@@ -1175,6 +1351,7 @@
     }, 30);
   }
   function exportDocx() {
+    ACC.log('export', 'docx');
     busy(t('msg.buildingDocx'));
     buildDocx().then(function (bytes) {
       busy(false);
@@ -1622,6 +1799,7 @@
     p.vars.forEach(function (v) { if (s.types[v.name]) v.type = s.types[v.name]; });
     var ds = { name: sampleName(key), vars: p.vars, rows: p.rows };
     busy(t('msg.uploading'), 0);
+    ACC.log('sample', ds.name);
     return P.api.uploadDataset(ds, function (f) { busy(t('msg.uploading'), f); }).then(function (id) {
       busy(false); toast(t('msg.imported', { name: ds.name }), 'ok');
       return refreshDatasets().then(function () { return openDataset(id); });
@@ -1945,12 +2123,26 @@
   // ------------------------------------------------------------------
   // Render all & boot
   // ------------------------------------------------------------------
-  function renderAll() { renderRibbon(); renderLeft(); renderResults(); navRender(); }
+  function renderAll() { renderRibbon(); renderLeft(); renderResults(); navRender(); renderLimitBanners(); }
 
   function initStatic() {
     document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { st.tab = b.getAttribute('data-tab'); renderRibbon(); }); });
     $('langSelect').addEventListener('change', function () { setLang($('langSelect').value, true); });
     $('settingsBtn').addEventListener('click', openSettings);
+    $('moreBtn').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var a = P.api.auth, items = [];
+      if (a && (a.signedIn() || ACC.signedIn())) items.push({ label: t('acc.title'), hint: ACC.email() || a.email(), onclick: function () { openAccount(); } });
+      else if (a && a.available) items.push({ label: t('acct.signIn'), onclick: function () { signIn(); } });
+      if (ACC.enabled()) items.push({ label: ACC.isPremium() ? t('plan.extend') : t('plan.upgrade'), onclick: openUpgrade });
+      items.push({ sep: true },
+        { label: t('cite.btn'), onclick: function () { openCite(); } }, { label: t('share.btn'), onclick: function () { openShare(); } },
+        { label: t('set.title'), onclick: openSettings }, { label: t('tour.start'), onclick: function () { startTour('main'); } }, { label: t('about.title'), onclick: openAbout },
+        { sep: true }, { header: t('more.lang') },
+        { label: 'Bahasa Indonesia' + (P.i18n.lang === 'id' ? '  ✓' : ''), onclick: function () { setLang('id', true); } },
+        { label: 'English' + (P.i18n.lang === 'en' ? '  ✓' : ''), onclick: function () { setLang('en', true); } });
+      dropdown(ev.currentTarget, items, t('more.title'));
+    });
     $('printBtn').addEventListener('click', exportPdf);
     $('htmlBtn').addEventListener('click', exportHtml);
     $('docxBtn').addEventListener('click', exportDocx);
@@ -1981,6 +2173,15 @@
     loadUploadedBoundaries();
     P.about.visit();
     loadBoot(true);
+    // keep the plan up to date (for example right after paying on Mayar in another tab)
+    ACC.onChange(function () { renderAccount(); });
+    // load Google sign-in early so the sign-in popup opens straight from the click (popup blockers)
+    if (P.api.auth && P.api.auth.available && P.api.auth.preload) setTimeout(P.api.auth.preload, 1500);
+    if (ACC.signedIn()) ACC.refresh().then(function () { if (st.ds && st.analyses.length) rerunAll(); }).catch(function () { /* offline: keep cached plan */ });
+    document.addEventListener('visibilitychange', function () {
+      var se = ACC.session();
+      if (document.visibilityState === 'visible' && se && Date.now() - (se.checkedAt || 0) > 60000) ACC.refresh().then(function () { if (st.ds) rerunAll(); }).catch(function () {});
+    });
   }
 
   function loadBoot(reopenLast) {

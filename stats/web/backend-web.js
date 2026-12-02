@@ -277,7 +277,7 @@
   // =====================================================================
   // Google sign-in (Google Identity Services, token model)
   // =====================================================================
-  var SCOPES = 'https://www.googleapis.com/auth/drive.file openid email';
+  var SCOPES = 'https://www.googleapis.com/auth/drive.file openid email profile';
   function Auth(clientId) {
     var token = null, expires = 0, tokenClient = null, pending = null, gisP = null, user = '';
     try { var saved = JSON.parse(sessionStorage.getItem('pjs.gtoken') || 'null'); if (saved && saved.expires > Date.now() + 60000) { token = saved.token; expires = saved.expires; user = saved.email || ''; } } catch (e) { /* ignore */ }
@@ -311,6 +311,7 @@
     }
     var A = {
       available: !!clientId,
+      preload: function () { return clientId ? loadGis().catch(function () {}) : Promise.resolve(); },
       signedIn: function () { return !!token && expires > Date.now() + 30000; },
       email: function () { return user; },
       remembered: function () { try { return localStorage.getItem('pjs.google') === '1'; } catch (e) { return false; } },
@@ -348,7 +349,7 @@
     }
     var B = {
       auth: {
-        available: auth.available,
+        available: auth.available, preload: auth.preload,
         signedIn: auth.signedIn, email: auth.email, remembered: auth.remembered,
         signIn: function () { return auth.signIn().then(function (e) { google = null; return e; }); },
         signOut: function () { auth.signOut(); google = null; },

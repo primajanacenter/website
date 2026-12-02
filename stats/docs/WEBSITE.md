@@ -84,6 +84,14 @@ Dengan tombol ini, pengguna bisa menyimpan dataset ke Google Spreadsheet di Driv
 
 Jangan lupa mengganti tulisan *(isi alamat email pengelola)* di `privacy.html` dengan email Anda.
 
+### 3f. Akun, Premium, dan riwayat (server)
+Pasang server di folder `server/` (panduan: `server/BACA-SAYA.md`), lalu isi `serverUrl` di `config.js`. Setelah `googleClientId` dan `serverUrl` terisi:
+- mengunggah dataset sendiri wajib masuk dengan Google (data contoh tetap bebas);
+- dataset di atas 30 baris dianalisis pada 30 baris pertama sampai pengguna berlangganan Premium;
+- Area Member, riwayat, dan pembayaran Mayar.id aktif.
+
+Pada layar persetujuan OAuth, tambahkan cakupan `openid`, `email`, `profile`, dan `drive.file`. Selama aplikasi OAuth masih berstatus *Testing*, hanya akun yang didaftarkan sebagai *test user* yang bisa masuk. Klik **Publish app** agar semua akun Google bisa masuk; cakupan `drive.file` tidak memerlukan verifikasi khusus dari Google.
+
 ---
 
 ## Cara kerja penyimpanan

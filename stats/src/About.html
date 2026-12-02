@@ -9,7 +9,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
   var cfg = (typeof window !== 'undefined' && window.PRIMAJANA_CONFIG) || {};
   var about = {
     name: 'Primajana Stats',
-    version: '4.1.0',
+    version: '4.2.0',
     released: '2026-12-01',
     year: 2026,
     author: { family: 'Harjana', given: 'N. P. A.', initials: 'NPA', full: 'N. P. A. Harjana', fullName: 'Ngakan Putu Anom Harjana',
@@ -20,7 +20,7 @@ var PJS = (typeof PJS !== 'undefined') ? PJS : {};
     city: 'Denpasar',
     url: cfg.publicUrl || 'https://primajana.com/stats/',
     doi: cfg.doi || '10.5281/zenodo.24717471',
-    statsUrl: cfg.statsUrl || '',
+    statsUrl: cfg.serverUrl || cfg.statsUrl || '',
     license: 'Primajana Stats Freeware License 1.0'
   };
   function lang() { return P.i18n && P.i18n.lang === 'en' ? 'en' : 'id'; }

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadHtmlScripts } = require('./load');
 
-const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'I18n3.html', 'I18n4.html', 'About.html', 'Validation.html', 'GeoIdn.html', 'Geo.html', 'Analyses3.html', 'Guide.html', 'Samples.html', 'Charts.html', 'Import.html', 'RExport.html']);
+const ctx = loadHtmlScripts(['StatsCore.html', 'StatsAdv.html', 'Analyses.html', 'Analyses2.html', 'I18n.html', 'I18n2.html', 'I18n3.html', 'I18n4.html', 'Account.html', 'About.html', 'Validation.html', 'GeoIdn.html', 'Geo.html', 'Analyses3.html', 'Guide.html', 'Samples.html', 'Charts.html', 'Import.html', 'RExport.html']);
 const P = ctx.PJS;
 const plain = x => JSON.parse(JSON.stringify(x)); // objects from the vm context have a different prototype
 const SRC = path.join(__dirname, '..', 'src');
@@ -15,7 +15,7 @@ function usedKeys() {
   const src = ['App.html', 'Analyses.html', 'Analyses2.html', 'Analyses3.html', 'Geo.html', 'Charts.html', 'Index.html', 'Import.html'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const m of src.matchAll(/\bt\('([a-zA-Z0-9_.]+)'/g)) keys.add(m[1]);
   for (const m of src.matchAll(/data-i18n(?:-title)?="([^"]+)"/g)) keys.add(m[1]);
-  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct|ip|w|mag|str|auc|dir|lr|q|ed|tour|out|hint|kmo|rbtip|cattip|tip|pane|gd|nav|map|geo|menu|cite|share|stats|lic|val|about)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
+  for (const m of src.matchAll(/'((?:lbl|err|note|warn|opt|col|tbl|chart|cat|an|welcome|msg|btn|set|imp|var|rb|empty|about|help|type|filter|acct|ip|w|mag|str|auc|dir|lr|q|ed|tour|out|hint|kmo|rbtip|cattip|tip|pane|gd|nav|map|geo|menu|cite|share|stats|lic|val|about|login|plan|acc|limit|price|more|rx|order)\.[a-zA-Z0-9_.]*[a-zA-Z0-9])'/g)) keys.add(m[1]);
   P.analyses.forEach(a => {
     keys.add(a.title); keys.add('help.' + a.id);
     a.fields.forEach(f => { keys.add(f.label); if (f.hint) keys.add(f.hint); (f.options || []).forEach(o => { if (/^lbl\./.test(o[1])) keys.add(o[1]); }); });
@@ -318,3 +318,29 @@ for (const lang of ['id', 'en']) {
     assert.ok(noCheck.length <= 8, 'sections without checks: ' + noCheck.join(', '));
   });
 }
+
+test('free tier: 30-row limit for own data, samples always free, premium unlimited', () => {
+  const A = P.account;
+  const saved = P.api;
+  P.api = { auth: { available: true } };
+  A.config = { serverUrl: 'https://example.invalid/exec' };
+  try {
+    assert.ok(A.enabled());
+    const own = { name: 'x', vars: [{ name: 'a', type: 'continuous' }], rows: Array.from({ length: 120 }, (_, i) => [String(i)]) };
+    assert.ok(A.limitApplies(own));
+    const v = A.limitedView(own);
+    assert.strictEqual(v.rows.length, 30); assert.strictEqual(own.rows.length, 120); assert.deepStrictEqual(plain(v.limited), { shown: 30, total: 120 });
+    const small = { vars: own.vars, rows: own.rows.slice(0, 30) };
+    assert.ok(!A.limitApplies(small), '30 rows are free');
+    const s = P.samples.H, p = P.importer.fromMatrix(P.importer.parseCSV(s.csv).rows, true);
+    const sample = { name: 'renamed', vars: p.vars, rows: p.rows };
+    assert.ok(sample.rows.length > 30 && A.isSample(sample) && !A.limitApplies(sample), 'sample data are free');
+    const edited = { vars: p.vars, rows: p.rows.map(r => r.slice()) }; edited.rows[5][1] = '999';
+    assert.ok(!A.isSample(edited) && A.limitApplies(edited), 'an edited sample counts as own data');
+    localStorage_set(A, { plan: 'premium', premiumUntil: new Date(Date.now() + 864e5).toISOString() });
+    assert.ok(A.isPremium() && !A.limitApplies(own));
+    localStorage_set(A, { plan: 'premium', premiumUntil: new Date(Date.now() - 864e5).toISOString() });
+    assert.ok(!A.isPremium() && A.limitApplies(own), 'expired premium');
+  } finally { P.api = saved; A.config = {}; A.logout(); }
+});
+function localStorage_set(A, u) { A.setSessionForTest(Object.assign({ token: 't', email: 'a@b.c' }, u)); }
