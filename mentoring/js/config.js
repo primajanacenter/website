@@ -5,7 +5,7 @@
  */
 var PM_CONFIG = {
   // URL Web App dari Apps Script (Deploy → Manage deployments → Web app URL), berakhiran /exec
-  API_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbyOHCBkz7iEFgWlYUOxwjwhjp9uY1-PiPjFn98Vj_PiUEvmsQ8Ls29xYCyDgBkQSGNp/exec',
 
   // Alamat situs utama (untuk tombol "Kembali ke Primajana")
   MAIN_SITE: 'https://primajana.com/',
