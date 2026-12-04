@@ -20,7 +20,7 @@ export const CONFIG = {
   USE_MOCK: false,
 
   // Diisi di Fase 2: URL dari Deploy > Web app (berakhiran /exec).
-  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbwSDilVMMG3nE6LW-d2e4lbg5keUBttfqWcGGfSxbCFmPFn0dJ3pMouTbuwqpm68vmE/exec",
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbx1q1x5b7sghxbKm1Cv1IZICRvDCIqyuO7ESx1DjIBlRtgkotbiwY9rbPI3gVfJXMTA/exec",
 
   // Diisi di Fase 2: OAuth Client ID dari Google Cloud Console (untuk Google Sign-In).
   GOOGLE_CLIENT_ID: "147292358449-k4p0l3fnur271gmduq0su3lcp15l8va1.apps.googleusercontent.com",
